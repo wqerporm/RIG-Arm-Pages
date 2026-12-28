@@ -42,6 +42,9 @@ ol{margin:0;padding-left:1.4rem;font-size:15px}li{padding:3px 0}li::marker{font-
 table{width:100%;border-collapse:collapse;font-size:15px;white-space:nowrap}td,th{text-align:right;padding:9px 4px;border-bottom:1px solid #edf1ee}
 th{font-size:13px;color:var(--muted);font-weight:550}th:first-child,td:first-child{text-align:left}tr.selected{color:var(--teal);background:#eaf7f1}
 #axisTable,#testTable{overflow-x:auto;min-width:0}
+#control{counter-reset:arm-section}
+#control > section{counter-increment:arm-section}
+#control > section h2::before{content:counter(arm-section,decimal-leading-zero) "　"}
 #control .stack{grid-template-columns:minmax(0,1fr)}
 #sliders{display:grid;gap:6px}
 #sliders label{gap:0;padding-top:6px;border-top:1px solid var(--line)}
@@ -53,7 +56,7 @@ th{font-size:13px;color:var(--muted);font-weight:550}th:first-child,td:first-chi
 #poseTargets{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 #poseTargets span{background:#f1f7f5;padding:8px;border-radius:10px;text-align:center}
 #poseTargets b{display:block;font-size:15px}
-@media(min-width:721px){#manual{grid-column:2;grid-row:2/span 2}}
+@media(min-width:721px){#manual{grid-column:2;grid-row:span 2}}
 @media(max-width:720px){#poseFields{grid-template-columns:1fr;gap:8px}#poseTargets{grid-template-columns:repeat(3,minmax(0,1fr))}}
 #routines,#armShortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 #armShortcuts{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:-8px}
@@ -118,7 +121,7 @@ th{font-size:13px;color:var(--muted);font-weight:550}th:first-child,td:first-chi
 <div class="grid" id="control">
 <section class="card full stack localOnly">
 <div class="row between">
-<div class="row"><h2>01　五軸標定</h2><span id="zeroState" class="pill warn">等待裝置</span></div>
+<div class="row"><h2>五軸標定</h2><span id="zeroState" class="pill warn">等待裝置</span></div>
 <button id="beginCal" disabled>開始標定</button><button class="ghost" id="cancelCal" hidden>取消標定</button>
 </div>
 <p id="zeroHint" role="status"></p>
@@ -137,14 +140,14 @@ th{font-size:13px;color:var(--muted);font-weight:550}th:first-child,td:first-chi
 </div>
 <p id="calHint" aria-live="polite"></p></div></div></div></section>
 <section class="card stack">
-<div class="row between"><h2>02　舵機回授</h2><b id="volts">— V</b></div>
+<div class="row between"><h2>舵機回授</h2><b id="volts">— V</b></div>
 <div id="axisTable"><table><thead><tr><th>ID</th><th>指令</th><th>目前</th><th>目標</th><th id="angleHead">原始角度</th><th>零點</th><th>速度</th><th>驅動</th></tr></thead><tbody id="axes"></tbody></table></div>
 <p>驅動為 PWM 占空比，不能當作扭矩百分比。</p>
 <p id="xyz"></p><div class="note" id="feedback" aria-live="polite"></div>
 <p id="lastTrip" hidden></p>
 </section>
 <section class="card stack" id="manual">
-<div class="row between"><h2>03　五軸維修站</h2><button id="center" class="ghost" disabled>五軸居中</button></div>
+<div class="row between"><h2>五軸維修站</h2><button id="center" class="ghost" disabled>五軸居中</button></div>
 <div id="centerPrompt"></div>
 <div id="sliders">
 <label for="motor1"><span class="row between"><b>ID 1</b><output id="target1" for="motor1">等待回授</output></span>
@@ -163,7 +166,7 @@ th{font-size:13px;color:var(--muted);font-weight:550}th:first-child,td:first-chi
 <p>停止鍵只中止後續指令，無法取代硬體急停。</p>
 </section>
 <section class="card stack" id="routineCard">
-<div class="row between"><h2>04　原廠預設動作</h2><span class="pill" id="mode">等待裝置</span></div>
+<div class="row between"><h2>原廠預設動作</h2><span class="pill" id="mode">等待裝置</span></div>
 <div id="routines" role="group" aria-label="選擇預設動作"></div>
 <div id="armShortcuts" role="group" aria-label="手臂操作">
 <button type="button" id="relax" disabled>放鬆</button>
@@ -179,7 +182,7 @@ th{font-size:13px;color:var(--muted);font-weight:550}th:first-child,td:first-chi
 <div id="idlePrompt"></div>
 </section>
 <section class="card full stack">
-<div class="row between"><h2>05　動作示教</h2><span class="pill warn" id="teachBadge">尚未錄製</span></div>
+<div class="row between"><h2>動作示教</h2><span class="pill warn" id="teachBadge">尚未錄製</span></div>
 <div class="row between">
 <div class="row"><button id="teachStart" disabled>開始錄製</button>
 <button id="teachEnd" hidden disabled>完成錄製</button>
@@ -191,7 +194,7 @@ th{font-size:13px;color:var(--muted);font-weight:550}th:first-child,td:first-chi
 <p id="teachHint" class="note" role="status"></p>
 </section>
 <section class="card full stack">
-<div class="row between"><h2>06　原廠姿態控制（IK）</h2><button class="ghost" id="stand" disabled>回原廠站姿</button></div>
+<div class="row between"><h2>原廠姿態控制（IK）</h2><button class="ghost" id="stand" disabled>回原廠站姿</button></div>
 <div id="poseTargets"></div>
 <fieldset id="poseFields" disabled>
 <label>調整方向<select id="poseAxis" autocomplete="off"></select></label>
