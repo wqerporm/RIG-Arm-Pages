@@ -1,0 +1,1443 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10292b">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' wss://s5221291.aka.ap-southeast-1.emqxsl.com:8084; worker-src 'self' blob:; img-src 'self' blob:; base-uri 'none'; object-src 'none'; form-action 'none'">
+<title>RIG-Arm · 手臂控制台</title>
+<style>
+:root{--ink:#10292b;--teal:#056e61;--mint:#c6f5dd;--muted:#526867;--line:#d7e2df;--paper:#f4f7f5;--red:#b03329}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,"Microsoft JhengHei",sans-serif}
+button,input,textarea,select{font:inherit;color:inherit;border-radius:12px;min-height:46px}
+button,select{cursor:pointer}button{font-weight:650;padding:9px 16px;background:var(--teal);color:white;border:1px solid transparent;touch-action:manipulation}
+button:hover:enabled{filter:brightness(1.1)}button:active:enabled{transform:translateY(1px)}button:disabled{opacity:.42;cursor:default}
+input,textarea,select{max-width:100%;background:#fff;border:1px solid #adbfba;padding:8px 11px;width:100%}
+input[type=checkbox]{width:20px;height:20px;min-height:20px;flex:none;margin:3px 0;accent-color:var(--teal)}
+input[type=range]{padding:0;accent-color:var(--teal)}textarea{resize:vertical}
+input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #24aa9d;outline-offset:2px}
+[hidden]{display:none!important}.ghost{background:#fff;color:var(--ink);border-color:var(--line)}.danger{background:var(--red);font-weight:bold}
+.top{background:var(--ink);color:white;position:sticky;top:0;z-index:2}.bar,main{max-width:1030px;margin:auto;padding:0 22px}.bar,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.bar{min-height:70px;justify-content:space-between;gap:6px}
+.brand{font-size:21px;letter-spacing:-.6px;font-weight:750;display:flex;align-items:center;gap:10px}
+.brand svg{color:var(--mint);width:33px}.top small{color:#c4d9d6}.top button{min-height:40px}
+main{padding-top:22px;padding-bottom:90px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+.card{background:white;border:1px solid var(--line);border-radius:20px;padding:24px;min-width:0;box-shadow:0 4px 18px #17352a04}
+.stack{display:grid;gap:16px}.full{grid-column:1/-1}.between{justify-content:space-between}.grow{flex:1;min-width:100px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(25px,5vw,34px);letter-spacing:-.6px;line-height:1.25}h2{font-size:21px}h3{font-size:16px}
+p,small,.hint{font-size:14px;color:var(--muted)}b,output,td,code{font-variant-numeric:tabular-nums}code{font-size:14px;overflow-wrap:anywhere}
+.kicker{font-size:12px;text-transform:uppercase;letter-spacing:1.8px;font-weight:750;color:var(--teal)}
+.pill{display:inline-block;border-radius:30px;padding:5px 12px;color:#126250;background:#def4e9;font-size:13px;font-weight:650}.warn{color:#87470d;background:#fff0d5}
+label{font-size:14px;font-weight:550;display:grid;gap:5px}.check{display:flex;align-items:flex-start;gap:10px}
+.hero{max-width:760px;margin:7vh auto 0;display:grid;grid-template-columns:5fr 6fr;overflow:hidden;border-radius:25px;background:#fff;border:1px solid var(--line)}
+.art{background:#0c102c;display:grid;align-content:center;justify-items:center;padding:22px;color:#d4f6ef;text-align:center}
+.art img{width:min(100%,230px);aspect-ratio:1}.login{padding:clamp(24px,4vw,44px);align-content:center}
+.login input{min-width:0;font-size:16px;background:#f5f9f7}.login,.login label{min-width:0}
+#loginMsg{color:var(--red)}#loginMsg:empty{display:none}nav{background:#e1ebe7;display:flex;padding:4px;border-radius:15px;margin:18px 0;gap:3px}
+nav button{flex:1;color:var(--muted);background:none;font-size:15px;padding:10px 4px}
+nav button[aria-selected=true]{background:white;color:var(--teal);box-shadow:0 2px 6px #132c2414}
+.guide{display:grid;grid-template-columns:210px 1fr;gap:24px;align-items:center}.guide .art{border-radius:16px;padding:6px 8px 14px}
+ol{margin:0;padding-left:1.4rem;font-size:15px}li{padding:3px 0}li::marker{font-weight:bold;color:var(--teal)}
+.note{background:#f1f7f5;border-radius:12px;padding:12px 15px;font-size:14px}.alert{background:#fff4e3;color:#744112}
+table{width:100%;border-collapse:collapse;font-size:15px;white-space:nowrap}td,th{text-align:right;padding:9px 4px;border-bottom:1px solid #edf1ee}
+th{font-size:13px;color:var(--muted);font-weight:550}th:first-child,td:first-child{text-align:left}tr.selected{color:var(--teal);background:#eaf7f1}
+#axisTable,#testTable{overflow-x:auto;min-width:0}
+#control .stack{grid-template-columns:minmax(0,1fr)}
+#sliders{display:grid;gap:6px}
+#sliders label{gap:0;padding-top:6px;border-top:1px solid var(--line)}
+#sliders b{font-size:16px}
+#sliders output{font-size:14px;font-weight:650;color:var(--teal)}
+#sliders input,#poseDelta{margin:0;touch-action:pan-y;cursor:pointer}
+#sliders input:disabled,#poseDelta:disabled{cursor:default}
+#poseFields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+#poseTargets{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#poseTargets span{background:#f1f7f5;padding:8px;border-radius:10px;text-align:center}
+#poseTargets b{display:block;font-size:15px}
+@media(min-width:721px){#manual{grid-column:2;grid-row:2/span 2}}
+@media(max-width:720px){#poseFields{grid-template-columns:1fr;gap:8px}#poseTargets{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#routines,#armShortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#armShortcuts{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:-8px}
+#armShortcuts button{background:#f1f7f5;color:var(--teal);border-color:var(--line)}
+#routines button{padding-inline:4px}
+#routines button[aria-pressed=true]{background:var(--teal);color:white}
+#idleRow{border-top:1px solid var(--line);padding-top:15px}
+#idleRow .grow{flex-basis:170px}
+#recordMeter,#runMeter{width:100%;height:12px;accent-color:var(--teal)}
+#recordMeter{accent-color:var(--red)}
+#runText,#teachText{font-variant-numeric:tabular-nums}
+#actionPrompt{gap:10px}
+#actionPrompt .row>button{flex:1}
+#axisTable th,#axisTable td{padding-inline:3px}
+#axisTable td:nth-child(3){font-weight:650}
+#lastTrip{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#runPrompt,#teachPrompt,#idlePrompt,#centerPrompt,#calPrompt,#posePrompt{display:contents}
+#control p:empty,#control .note:empty,#busHelp:empty{display:none}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.metrics>div{padding:11px 6px;text-align:center;background:#f0f6f4;border-radius:10px}.metrics b{display:block;font-size:19px}
+#preview{width:min(100%,320px);aspect-ratio:1;display:grid;place-items:center;border-radius:18px;background:#142a30;margin:auto;overflow:hidden;color:#bfd8d4}
+#frame{width:100%;display:block}meter{width:100%;height:20px;accent-color:var(--teal)}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);padding:12px 20px;background:var(--ink);color:#fff;box-shadow:0 4px 22px #0003;z-index:5;border-radius:16px;width:max-content;max-width:92vw}
+#toast.err{background:#91271f}#report{display:grid;gap:8px}#report div{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:7px 0}
+#aiCard,#wakeCard,#driveCard{grid-template-columns:minmax(0,1fr);gap:12px}
+#aiCard p,#aiCard label,#wakeCard p,#driveCard p,#driveCard label{min-width:0;overflow-wrap:anywhere}
+#aiCard input,#wakeName,#driveToken{min-width:0;font-size:16px}
+#aiCard p:empty,#wakeResult:empty,#driveCard p:empty{display:none}
+#aiCard a{color:var(--teal);font-size:14px;font-weight:600}
+#aiCard .err,#wakeResult.err,#driveMessage.err{color:var(--red)}
+#wakeName{flex:1 1 170px}
+#aiVoice{font-weight:600;color:var(--ink)}
+#aiFeedback{display:grid;gap:5px;min-width:0}
+#aiAnswer{white-space:pre-wrap}
+#report span{font-size:14px;color:var(--muted)}fieldset{border:none;padding:0;margin:0;min-width:0}
+@media(max-width:720px){.grid,.hero{grid-template-columns:1fr}.hero{margin:0 auto}.hero .art{padding:10px 15px 16px}.hero img{width:142px}.bar,main{padding-inline:14px}.bar{min-height:62px}.brand{font-size:18px;gap:5px}.brand svg{width:27px}.card{padding:17px}.guide{grid-template-columns:1fr;gap:14px}.guide img{width:180px}.guide .art{padding:0 5px 10px}.row>button{flex-grow:1}.top button{padding:8px 10px}#link{font-size:12px}td,th{font-size:13px}.metrics b{font-size:16px}}
+.remote .localOnly,body:not(.remote) .remoteOnly{display:none!important}
+#cloudState{overflow-wrap:anywhere;max-width:100%}
+#cloudMessage:empty,#stillNote:empty{display:none}
+#camRate{width:auto;max-width:100%}
+#camTools{gap:8px}
+#camTools button{flex:1 1 auto}
+#camTools .ghost{white-space:nowrap}
+</style>
+</head>
+<body>
+<header class="top"><div class="bar"><div class="brand"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 35h24M9 34l3-9h9l3 9M14 24 9 13M18 23l-3-11M14 6l14 4m-13 2 12 4M31 18v5m-5 3 5-3 5 3"/><circle cx="11" cy="9" r="5"/><circle cx="31" cy="14" r="4"/></svg> RIG-Arm</div><small id="link">區域網路控制台</small><button class="danger" id="stop" hidden>■ 停止動作</button></div></header>
+<main>
+<section id="login" class="hero">
+<div class="art"><img src="./calibration.png" alt="原廠標定姿勢，大小臂直立，臉部朝前"><b>標定姿勢</b></div>
+<form id="loginForm" method="post" class="login stack">
+<div class="kicker" id="brandMode">RIG-Arm / Local</div>
+<h1 id="loginTitle">登入手臂控制台</h1>
+<p id="loginHelp">首次登入或憑證變更時，請核對瀏覽器與序列監控的 SHA-256 指紋。</p>
+<label>帳號<input id="username" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
+<label>密碼<input id="password" name="password" type="password" autocomplete="current-password" required></label>
+<button type="submit" id="loginButton">登入</button><p id="loginMsg" role="alert"></p>
+<small id="loginNote">同時只允許一個控制端，新登入會取代原控制端。忘記帳密可長按頭頂 10 秒重新配網。</small>
+</form></section>
+<div id="console" hidden>
+<div class="row between"><h1>手臂控制台</h1><span class="pill warn" id="state">尚未標定</span></div>
+<nav aria-label="功能切換"><button data-page="control" aria-selected="true">手臂控制</button><button data-page="tests" aria-selected="false">硬體測試</button><button data-page="settings" aria-selected="false">設定與狀態</button></nav>
+<div class="grid" id="control">
+<section class="card full stack localOnly">
+<div class="row between">
+<div class="row"><h2>01　五軸標定</h2><span id="zeroState" class="pill warn">等待裝置</span></div>
+<button id="beginCal" disabled>開始標定</button><button class="ghost" id="cancelCal" hidden>取消標定</button>
+</div>
+<p id="zeroHint" role="status"></p>
+<div id="calPrompt"></div>
+<div id="guide" class="stack" hidden>
+<div class="guide"><div class="art"><img src="./calibration.png" alt="RIG-Arm 直立姿勢"><button id="guideFace" class="ghost">LCD 播放示範</button></div>
+<div class="stack">
+<ol><li>托住手臂，遇到阻力請勿強扳。</li><li>依圖將大臂、小臂直立，臉部朝前。</li><li>保持靜止，核對五軸刻度後儲存。</li></ol>
+<div id="calPositions" class="note"></div>
+<label class="check"><input type="checkbox" id="poseCheck" disabled autocomplete="off">已確認姿勢和五軸刻度。</label>
+<div class="row"><button id="cal" disabled>完成標定並儲存</button></div>
+<div id="overwritePrompt" class="note alert stack" hidden>
+<div>確定覆寫主板的五軸零點？下次開機會套用新值。</div>
+<div id="overwritePositions"></div>
+<div class="row"><button id="acceptOverwrite" class="danger" disabled>確認覆寫零點</button><button id="cancelOverwrite" class="ghost">取消</button></div>
+</div>
+<p id="calHint" aria-live="polite"></p></div></div></div></section>
+<section class="card stack">
+<div class="row between"><h2>02　舵機回授</h2><b id="volts">— V</b></div>
+<div id="axisTable"><table><thead><tr><th>ID</th><th>指令</th><th>目前</th><th>目標</th><th id="angleHead">原始角度</th><th>零點</th><th>速度</th><th>驅動</th></tr></thead><tbody id="axes"></tbody></table></div>
+<p>驅動為 PWM 占空比，不能當作扭矩百分比。</p>
+<p id="xyz"></p><div class="note" id="feedback" aria-live="polite"></div>
+<p id="lastTrip" hidden></p>
+</section>
+<section class="card stack" id="manual">
+<div class="row between"><h2>03　五軸維修站</h2><button id="center" class="ghost" disabled>五軸居中</button></div>
+<div id="centerPrompt"></div>
+<div id="sliders">
+<label for="motor1"><span class="row between"><b>ID 1</b><output id="target1" for="motor1">等待回授</output></span>
+<input id="motor1" type="range" min="1" max="1023" step="1" value="512" autocomplete="off" disabled></label>
+<label for="motor2"><span class="row between"><b>ID 2</b><output id="target2" for="motor2">等待回授</output></span>
+<input id="motor2" type="range" min="1" max="1023" step="1" value="512" autocomplete="off" disabled></label>
+<label for="motor3"><span class="row between"><b>ID 3</b><output id="target3" for="motor3">等待回授</output></span>
+<input id="motor3" type="range" min="1" max="1023" step="1" value="512" autocomplete="off" disabled></label>
+<label for="motor4"><span class="row between"><b>ID 4</b><output id="target4" for="motor4">等待回授</output></span>
+<input id="motor4" type="range" min="1" max="1023" step="1" value="512" autocomplete="off" disabled></label>
+<label for="motor5"><span class="row between"><b>ID 5</b><output id="target5" for="motor5">等待回授</output></span>
+<input id="motor5" type="range" min="1" max="1023" step="1" value="512" autocomplete="off" disabled></label>
+</div>
+<div class="note" id="manualHint" role="status"></div>
+<p>放開滑桿即移動該軸。其他軸可能仍卸力，請先小幅測試。</p>
+<p>停止鍵只中止後續指令，無法取代硬體急停。</p>
+</section>
+<section class="card stack" id="routineCard">
+<div class="row between"><h2>04　原廠預設動作</h2><span class="pill" id="mode">等待裝置</span></div>
+<div id="routines" role="group" aria-label="選擇預設動作"></div>
+<div id="armShortcuts" role="group" aria-label="手臂操作">
+<button type="button" id="relax" disabled>放鬆</button>
+<button type="button" id="home" disabled>原點</button>
+</div>
+<div id="runPrompt"></div>
+<p id="runText" role="status"></p><progress hidden id="runMeter" aria-label="動作進度"></progress>
+<p id="endpoint" class="note alert" role="status" hidden></p>
+<div id="idleRow" class="row between">
+<h3 class="grow">待機微動</h3>
+<button disabled class="ghost" id="idleToggle">開啟微動</button>
+</div>
+<div id="idlePrompt"></div>
+</section>
+<section class="card full stack">
+<div class="row between"><h2>05　動作示教</h2><span class="pill warn" id="teachBadge">尚未錄製</span></div>
+<div class="row between">
+<div class="row"><button id="teachStart" disabled>開始錄製</button>
+<button id="teachEnd" hidden disabled>完成錄製</button>
+<button id="teachPlay" class="ghost" disabled>播放示教</button>
+<button id="teachCancel" class="ghost" hidden disabled>取消示教</button></div>
+<output id="teachText">最長 15 秒</output></div>
+<progress id="recordMeter" aria-label="示教進度" hidden max="15000"></progress>
+<div id="teachPrompt"></div>
+<p id="teachHint" class="note" role="status"></p>
+</section>
+<section class="card full stack">
+<div class="row between"><h2>06　原廠姿態控制（IK）</h2><button class="ghost" id="stand" disabled>回原廠站姿</button></div>
+<div id="poseTargets"></div>
+<fieldset id="poseFields" disabled>
+<label>調整方向<select id="poseAxis" autocomplete="off"></select></label>
+<label><span class="row between">本次增量<output id="poseValue" for="poseDelta"></output></span>
+<input type="range" id="poseDelta" min="-3" max="3" step="1" value="0" autocomplete="off"></label>
+</fieldset>
+<div class="row between"><p id="poseHint"></p><button id="applyPose" disabled>調整姿態</button></div>
+<div id="posePrompt"></div>
+</section>
+<div id="actionPrompt" class="note alert stack" hidden>
+<div id="actionWarning"></div>
+<div class="row"><button id="confirmAction" disabled>確認</button><button class="ghost" id="cancelAction">取消</button></div>
+</div>
+</div>
+<div class="grid" id="tests" hidden>
+<section class="card stack">
+<div class="row between"><h2>LCD 表情</h2><span class="pill" id="nowFace">—</span></div>
+<label>選擇動畫<select id="faces"></select></label>
+<div class="row"><button id="show">播放選取</button><button class="ghost" id="all">全部輪播</button><button class="ghost" id="neutral">回待機</button></div>
+<h3>快速切換</h3>
+<div class="row" id="presets"><button class="ghost" data-face="happy">開心</button><button class="ghost" data-face="thinking">思考</button><button class="ghost" data-face="listen">聆聽</button><button class="ghost" data-face="scanning">搜尋</button><button class="ghost" data-face="sleepy">想睡</button><button class="ghost" data-face="surprised">驚訝</button></div>
+</section>
+<section class="card stack">
+<div class="row between"><h2>喇叭與麥克風</h2><span id="talk" class="pill">—</span></div>
+<label>手動朗讀<textarea id="words" rows="2" aria-describedby="speechPolicy speechHint">你好，我是桌上的機械手臂。</textarea></label>
+<p id="speechPolicy">按「朗讀」會將文字送至 OpenAI 合成語音並使用 API 額度。最多 180 個 UTF-8 位元組，約 60 個中文字。</p>
+<div class="row"><button id="say" disabled>朗讀</button><button id="quiet" class="ghost">停止音訊</button><button id="tone" class="ghost">測試音</button></div>
+<p id="speechHint" role="status" hidden></p>
+<label>麥克風音量 <output id="rms">—</output><meter id="meter" min="0" max="1" value="0"></meter></label>
+<div class="row"><button id="micTest" class="ghost" disabled>錄音 3 秒並回放</button><span id="micNote" role="status"></span></div>
+<p>錄音只存於手臂，回放後清除。</p>
+</section>
+<section class="card stack">
+<div class="row between"><h2>IMU 姿態感測</h2><span class="pill" id="imu">—</span></div>
+<div id="readings" class="stack" hidden><h3>加速度 (m/s²)</h3><div class="metrics" id="accel"></div>
+<h3>角速度 (°/s)</h3><div class="metrics" id="gyro"></div><div id="tilt" class="note"></div>
+<p>採用原廠 RIG-Arm 座標系。Yaw 為相對偏航角，會隨時間累積誤差。</p></div>
+<p id="noImu">沒有感測器資料，請查閱序列監控。</p>
+</section>
+<section class="card stack">
+<div class="row between"><h2>相機預覽</h2><span class="pill" id="camState">未開啟</span></div>
+<div id="preview"><span id="empty">240 × 240</span><img id="frame" alt="手臂相機畫面" hidden></div>
+<div id="camTools" class="row"><button id="openCam">開啟預覽</button><button id="closeCam" class="ghost" disabled>關閉預覽</button><button id="capture" class="ghost">拍照下載</button></div>
+<label class="row between">更新間隔<select id="camRate"><option value="500">0.5 秒</option><option value="1000">1 秒</option><option value="2000">2 秒</option><option value="5000">5 秒</option></select></label>
+<p id="stillNote" role="status"></p>
+<p>切換功能或將網頁放到背景時會結束預覽。拍照只取一張新影像，無須先開啟預覽。</p>
+<p class="remoteOnly">畫面只在預覽期間傳輸，更新頻率受網路影響。觀看時間越長，使用的免費流量越多。</p>
+</section>
+<section class="card stack">
+<div class="row between"><h2>頭部觸摸</h2><span id="touchBadge" class="pill warn">等待取樣</span></div>
+<div class="metrics">
+<div><small>GPIO 3</small><b id="touchLevel">—</b></div>
+<div><small>觸摸次數</small><b id="touchCount">—</b></div>
+<div><small id="durationTitle">上次按住</small><b id="touchTime">—</b></div>
+</div>
+<p>待機時輕觸頭頂啟動語音，動作中輕觸會要求停止手臂。</p>
+<div class="note">長按 10 秒會中斷控制並開啟配網熱點，提早放開可取消。掃描螢幕上的 QR Code 連線，再開啟 http://192.168.4.1/。</div>
+</section>
+<section class="card stack"><div class="row between"><h2>舵機回授測試</h2><span id="rxBadge" class="pill warn">等待取樣</span></div>
+<div id="testTable"><table><thead><tr><th>ID</th><th>開機回覆</th><th>位置</th><th>速度</th><th>負載</th><th>回授</th></tr></thead><tbody id="busRows"></tbody></table></div>
+<p>SCS009 · UART2 · 500000 baud · 開機各查詢 4 次</p>
+<p id="busHelp"></p>
+<button class="ghost" id="toArm">前往標定與五軸維修站</button></section>
+</div>
+<div id="settings" class="grid" hidden>
+<section class="card stack full localOnly" id="cloudCard">
+<div class="row between"><h2>遠端控制</h2><span class="pill warn" id="cloudState">尚未啟用</span></div>
+<p>手臂用 <code>rigarm_device</code> 連到 EMQX。請只在本地輸入裝置密碼，遠端網頁使用另一組 <code>rigarm_control</code> 密碼。</p>
+<label>裝置端 MQTT 密碼<input type="password" id="mqttPassword" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="輸入 rigarm_device 的密碼"></label>
+<div class="row"><button id="mqttSave" disabled>儲存並連線</button><button class="ghost" id="mqttDisable" hidden>停用遠端</button><span role="status" id="cloudMessage"></span></div>
+<small>密碼僅存於主板 NVS，未啟用硬體加密。啟用後重開機會自動連線。停用會清除已存的裝置密碼。要改用遠端操作，請關閉本地頁面並等候 6 秒。</small>
+</section>
+<section class="card stack full remoteOnly">
+<div class="row between"><h2>遠端控制</h2><span class="pill">MQTT · TLS</span></div>
+<p>目前透過 EMQX 操作。裝置密碼、OpenAI 金鑰、雲端上傳密鑰與五軸標定請回到本地控制台設定。</p>
+</section>
+<section class="card full stack" id="wakeCard" hidden aria-labelledby="wakeTitle">
+<div class="row between"><h2 id="wakeTitle">喚醒名字</h2><span id="wakeBadge" class="pill warn">已停用</span></div>
+<div class="row"><input id="wakeName" type="text" placeholder="小智 或 xiao zhi" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" aria-labelledby="wakeTitle" aria-describedby="wakeHint wakeResult" disabled><button id="wakeSave" type="button" disabled>儲存名字</button></div>
+<p id="wakeHint">輸入 2～5 個中文字，或 2～5 個無聲調的拼音音節，音節間用空格分隔。留白儲存可停用名字喚醒。</p>
+<p id="wakeResult" role="status"></p>
+<p class="note">待機時只在手臂上離線辨識名字。喚醒後可連續對話，5 秒沒人說話就結束。雲端問答會將名字和提問錄音送至 OpenAI，誤喚醒後也可能送出錄音。</p>
+</section>
+<section class="card full stack" id="aiCard" hidden aria-labelledby="aiTitle">
+<div class="row between"><h2 id="aiTitle">語音助理</h2><span id="aiBadge" class="pill warn">尚未設定</span></div>
+<p class="note alert">喚醒後，GPT 可依語意直接控制手臂，不會再次確認。請讓手臂周圍保持淨空。</p>
+<p class="note" id="aiBoot">OpenAI API Key 由控制台密碼加密保存。每次開機請登入一次解鎖 GPT。切換畫面或控制台逾時不會鎖定 GPT，手動登出會停止目前工作並鎖定金鑰。</p>
+<p id="aiPrivacy">解鎖金鑰後，未符合本機口令的錄音、問候與拍照等回覆文字、手動朗讀的文字，以及動作結果和馬達回授，會依需要送至 OpenAI 並使用 API 額度。GPT 需要看畫面時會拍一張 240 × 240 照片傳給 OpenAI，不會持續上傳影像。本機「拍照」口令的照片只存於手臂。未解鎖時以表情或提示音回應。</p>
+<label class="localOnly" for="apiKey">API Key<input id="apiKey" type="password" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-describedby="aiBoot aiPrivacy aiHint" placeholder="sk-…" disabled></label>
+<div class="row localOnly"><button id="aiTest" class="ghost" type="button" disabled>測試連線</button><button id="aiSave" type="button" disabled>儲存設定</button></div>
+<p id="aiHint"></p>
+<p id="aiResult" role="status"></p>
+<div id="aiFeedback" class="note" aria-live="polite">
+<div class="row between"><p id="aiVoice"></p><a id="aiPhoto" href="#aiFeedback" hidden>下載最新照片</a></div>
+<p id="aiTool" hidden></p>
+<p id="aiAnswer"></p>
+</div>
+</section>
+<section class="card full stack" id="driveCard" hidden aria-labelledby="driveTitle">
+<div class="row between"><h2 id="driveTitle">Google Drive 照片上傳</h2><span id="driveBadge" class="pill warn">尚未設定</span></div>
+<p>喚醒後說「雲端拍照」會拍攝新照片並上傳到 Rig_arm 資料夾。「上傳照片」會傳送手臂暫存的最新一張，「拍照」只存本機。</p>
+<div class="row"><button id="driveUpload" type="button" disabled>拍照上傳</button><p id="driveStatus" class="grow" role="status"></p></div>
+<label class="localOnly" for="driveToken">上傳密鑰<input id="driveToken" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="貼上 RIG_ARM_UPLOAD_TOKEN" aria-describedby="driveHint driveMessage" disabled></label>
+<p id="driveHint">在 Apps Script「專案設定」的「指令碼屬性」複製 RIG_ARM_UPLOAD_TOKEN。密鑰存入手臂的 NVS，未啟用硬體加密。重開機後仍可使用，無須解鎖 OpenAI。</p>
+<div class="row localOnly"><button id="driveSave" type="button" class="ghost" disabled>儲存上傳密鑰</button><button id="driveDisable" type="button" class="ghost" hidden>停用上傳</button></div>
+<p id="driveMessage" role="status"></p>
+</section>
+<section class="card stack"><h2>喇叭音量</h2>
+<label>本次音量 <output id="volumeNo">—</output><input id="volume" type="range" min="0" max="100" step="1"></label><p>重開機後回到 35%。建議先用低音量試聽。</p>
+<h2>控制權</h2><p id="controlHelp">切換畫面不會送出停止指令。手臂會繼續動作，請留意周圍空間。按「停止動作」或在動作中輕觸頭頂可要求停止。控制台在背景暫停更新，連續 30 分鐘未更新需重新登入，並會退出微動、示教、標定和預覽。</p><button id="leave" class="ghost">登出控制台</button></section>
+<section class="card stack"><h2>裝置狀態</h2><div id="report"></div><p class="localOnly">若無法透過 rig-arm.local 開啟，短按 BOOT 可在手臂螢幕查看 IP 位址。僅在可信任的私人網路中使用。</p></section>
+</div>
+</div></main><div id="toast" role="status" hidden></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const brokerHost='s5221291.aka.ap-southeast-1.emqxsl.com';
+const host=location.hostname.toLowerCase().replace(/\.$/,'');
+const isRemote=host.endsWith('.github.io');
+const localHost=host==='rig-arm.local' || host==='localhost' || host==='[::1]' || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host);
+const securePage=window.top===window.self && location.protocol==='https:' && (localHost || isRemote);
+const modeLabel=isRemote?'遠端 MQTT':'區域網路 HTTPS';
+$('link').textContent=modeLabel;
+if(isRemote){
+  document.body.classList.add('remote');
+  $('brandMode').textContent='RIG-Arm / Remote';
+  $('loginTitle').textContent='遠端連接手臂';
+  $('loginHelp').textContent='使用 EMQX 控制端帳密登入。請先在手臂的本地控制台啟用 MQTT。';
+  $('username').value='rigarm_control';
+  $('username').readOnly=true;
+  $('password').autocomplete='off';
+  $('loginNote').textContent='僅限控制端密碼。不要輸入手臂的本地密碼或裝置端密碼。本地控制台優先，請先關閉本地頁面。';
+  $('controlHelp').textContent='遠端控制中斷約 12 秒會結束工作階段。本地登入可隨時接管。網路有延遲，操作前請確認手臂周圍安全。';
+  $('aiBoot').textContent='GPT 金鑰需從本地控制台解鎖。遠端登入不會傳送或解鎖金鑰。';
+  $('aiHint').hidden=true;
+  $('driveHint').hidden=true;
+  $('camRate').value='1000';
+}
+if(!securePage){
+  $('loginButton').disabled=$('password').disabled=$('username').disabled=true;
+  $('loginMsg').textContent='請從手臂的 HTTPS 位址或 GitHub Pages 開啟控制台。';
+}
+
+// 僅 Pages 載入同目錄的 MQTT.js。本機無外部腳本或雲端相依性。
+let loadingMqtt;
+function mqttLibrary(){
+  if(!loadingMqtt)loadingMqtt=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src='./mqtt.min.js';
+    script.integrity='sha384-gf4djWDygxMaQPbjYqXMQ5debULwSwvKASjpxbwePfeJXOWp/h4naSWT4LEX5FwM';
+    script.crossOrigin='anonymous';
+    script.onload=()=>window.mqtt?.connect?resolve(window.mqtt):script.onerror();
+    script.onerror=()=>{loadingMqtt=null;reject(Error('無法載入 MQTT.js，請檢查 Pages 的部署檔案。'))};
+    document.head.append(script);
+  });
+  return loadingMqtt;
+}
+const mqttLink=(()=>{
+  const root='rigarm/01/', command=root+'command', status=root+'status', result=root+'result';
+  const pending=new Map(), decoder=new TextDecoder();
+  const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join('');
+  let client=null, seq=0, clock=0;
+  function close(){
+    const old=client;
+    client=null;
+    for(const item of [...pending.values()])item.fail(Error('遠端連線已中斷'));
+    if(old)old.end(true);
+  }
+  function receive(topic,packet,meta){
+    if(meta?.retain || !packet?.length || packet.length>102400)return;
+    const jpeg=packet.length>19 && packet[16]===255 && packet[17]===216;
+    let data;
+    try{
+      data=jpeg?{rid:decoder.decode(packet.subarray(0,16))}:JSON.parse(decoder.decode(packet));
+    }catch{return}
+    const item=pending.get(data?.rid);
+    if(!item || topic!==(item.op==='status'?status:result))return;
+    if(jpeg){
+      if(item.image)item.done(new Blob([packet.subarray(16)],{type:'image/jpeg'}));
+      return;
+    }
+    if(data.ok!==true){
+      const message=data.error||'裝置拒絕請求';
+      item.fail(Error(message));
+      if(data.expired && key)signedOut(message);
+      return;
+    }
+    if(item.op==='status' || item.op==='login'){
+      if(!Number.isSafeInteger(data.clock) || data.clock<0)return;
+      clock=data.clock;
+    }
+    item.done(data);
+  }
+  function send(op,body,abort){
+    const stream=client;
+    return new Promise((resolve,reject)=>{
+      if(!stream?.connected || abort?.signal.aborted)return reject(Error('遠端連線已中斷'));
+      if(pending.size>=8 && body?.action!=='stop')return reject(Error('請稍候再試'));
+      const rid=newId();
+      const msg={...body,v:1,op,rid,seq:++seq};
+      if(op!=='login'){msg.sid=key;msg.at=clock}
+      const image=['frame','photo','snapshot'].includes(op);
+      const cancel=()=>finish(reject,Error('已取消'));
+      function finish(callback,value){
+        if(!pending.delete(rid))return;
+        clearTimeout(timeout);
+        abort?.signal.removeEventListener('abort',cancel);
+        callback(value);
+      }
+      const timeout=setTimeout(()=>finish(reject,Error(op==='login'?'連上雲端，但手臂未回應。請確認裝置已啟用 MQTT 並已連線。':
+        op==='command'?'指令未收到確認，請先查看狀態，切勿連續重送。':'等候手臂回應逾時')),op==='login'?8500:image?3200:4000);
+      const item={op,image,done:x=>finish(resolve,x),fail:e=>finish(reject,e)};
+      pending.set(rid,item);
+      abort?.signal.addEventListener('abort',cancel,{once:true});
+      try {
+        stream.publish(command,JSON.stringify(msg),{qos:0,retain:false},e=>{if(e)item.fail(Error('傳送失敗'))});
+      } catch {item.fail(Error('傳送失敗'))}
+    });
+  }
+  async function login(password){
+    close();
+    const lib=await mqttLibrary();
+    seq=0; clock=0;
+    const stream=lib.connect('wss://'+brokerHost+':8084/mqtt',{
+      username:'rigarm_control',password,clientId:'rigarm_'+newId(),
+      protocolVersion:5,clean:true,reconnectPeriod:0,queueQoSZero:false,
+      keepalive:25,connectTimeout:9000,resubscribe:false
+    });
+    client=stream;
+    try{
+      await new Promise((resolve,reject)=>{
+        const timer=setTimeout(()=>reject(Error('雲端連線逾時，請檢查網路。')),12000);
+        const fail=message=>{
+          clearTimeout(timer);
+          if(client!==stream)return;
+          if(key)signedOut(message);
+          reject(Error(message));
+        };
+        stream.on('message',(topic,payload,meta)=>{if(client===stream)receive(topic,payload,meta)});
+        stream.on('error',()=>fail('MQTT 連線失敗，請檢查控制端密碼與網路。'));
+        stream.on('close',()=>fail('MQTT 已中斷，請重新登入。'));
+        stream.once('connect',()=>{
+          if(client!==stream)return;
+          stream.subscribe([status,result],{qos:0,rh:2},(err,list)=>{
+            if(err || list?.length!==2 || list.some(x=>x.qos!==0))return fail('未獲得狀態與結果的訂閱權限。');
+            clearTimeout(timer);
+            resolve();
+          });
+        });
+      });
+      // 裝置只收到工作階段要求，密碼只用於與 Broker 建立 TLS 連線。
+      const data=await send('login');
+      if(!/^[0-9a-f]{32}$/.test(data.key))throw Error('無效的工作階段');
+      return data;
+    }catch(err){if(stream===client)close();throw err}
+  }
+  function request(op,body,abort){
+    if(op==='login')return login(body.password);
+    if(body && ('mqttPassword' in body || 'apiKey' in body || 'driveToken' in body ||
+       ['mqtt_save','mqtt_disable','ai_save','ai_test','drive_save','drive_disable'].includes(body.action)))
+      return Promise.reject(Error('此設定僅限本地使用'));
+    return send(op,body,abort);
+  }
+  return {request,close};
+})();
+// 主控頁高頻更新時，重用相同的表格列和文字。
+function put(el,text) {
+  if(el.textContent!==text) el.textContent=text;
+}
+function updateRow(body,index,fields,selected=false){
+  const tr=body.rows[index] || body.insertRow();
+  tr.classList.toggle('selected',selected);
+  fields.forEach((v,j)=>put(tr.cells[j] || tr.insertCell(),String(v)));
+}
+const fmt = (n,d=0) => Number.isFinite(n) ? n.toFixed(d) : '—';
+// SCSCL 的負載暫存器以 bit 10 表示方向，低 10 位的單位為 0.1%。
+const driveDuty = raw => Number.isInteger(raw) && raw>=0 ? fmt((raw & 0x03ff)/10,1)+'%' : '—';
+const label = {wifi_countdown:'Wi-Fi 配網倒數',neutral:'待機',happy:'開心',sad:'難過',angry:'生氣',surprised:'驚訝',thinking:'思考',winking:'眨眼',cool:'耍帥',laughing:'大笑',loving:'喜愛',crying:'哭泣',confused:'疑惑',embarrassed:'害羞',sleepy:'想睡',confident:'自信',delicious:'好吃',kiss:'親吻',relaxed:'放鬆',shocked:'震驚',silly:'調皮',icon_speaker_zzz:'睡眠',listen:'聆聽',nvs_reset:'重設提示',calibration:'標定示範',scanning:'搜尋',launch:'開機',remote_mode:'遙控'};
+let key='', current=null, view='control', session=0, timer, notice, preview=false, url='', generation=0;
+let cameraAction='', previewFailed=false, wantsPreview=false, previewIntent=0, takingPhoto=false;
+let frameAbort=null, frameDue=0, frameFailures=0;
+function toast(msg,bad=false) {
+  clearTimeout(notice); $('toast').className=bad?'err':'';
+  $('toast').textContent=msg; $('toast').hidden=false;
+  notice=setTimeout(()=>$('toast').hidden=true,3500);
+}
+function badge(id,text,good) {
+  put($(id),text); $(id).classList.toggle('warn',!good);
+}
+async function request(path,body,abort=new AbortController(),frameBudget=900) {
+  if(!securePage)throw Error('請透過 HTTPS 登入控制台');
+  if(isRemote)return mqttLink.request(path,body,abort);
+  const s=session;
+  const limit=setTimeout(()=>abort.abort(),path==='login'?12000:path==='command'?4000:path==='frame'?frameBudget:2700);
+  try {
+    const r=await fetch('/api/'+path,{method:body?'POST':'GET',cache:'no-store',redirect:'error',mode:'same-origin',
+      headers:{'Content-Type':'application/json','X-Rig-Key':key,'X-Rig-App':'arm'},
+      body:body?JSON.stringify(body):undefined,signal:abort.signal});
+    if(r.status===401 && path!=='login') {
+      if(s===session && !abort.signal.aborted) signedOut('連線已結束，請重新登入。');
+      throw Error('請重新登入');
+    }
+    if(r.ok && (path==='frame' || path==='photo' || (path==='snapshot' && r.headers.get('Content-Type')?.startsWith('image/jpeg')))) return await r.blob();
+    const data=await r.json();
+    if(!r.ok || data.error) throw Error(data.error||'裝置未回應');
+    return data;
+  } catch(e) {
+    if(e.name==='AbortError'||e.name==='TypeError') throw Error('連線中斷，請檢查手臂與 Wi-Fi');
+    throw e;
+  } finally {clearTimeout(limit)}
+}
+let pendingArm=0, waitForStatus=true, actionChoice=null, overwritePose=null;
+const routines=['伸懶腰','道歉','害羞','撒嬌','鞠躬','裝死','搖尾巴','點頭','搖頭'];
+const seconds=ms=>fmt((ms||0)/1000,1)+' 秒';
+const validPosition=n=>Number.isInteger(n)&&n>=0&&n<=1023;
+const axes=[1,2,3,4,5];
+function cancelOverwrite(){
+  overwritePose=null;
+  $('overwritePrompt').hidden=true;
+  $('acceptOverwrite').disabled=true;
+  $('poseCheck').checked=false;
+}
+function cancelAction(){
+  actionChoice=null;
+  $('actionPrompt').hidden=true;
+  $('confirmAction').disabled=true;
+}
+function resetChoice(){
+  cancelAction();
+  cancelOverwrite();
+  resetPoseDelta();
+  for(const motor of motors) motor.edit=null;
+}
+function signedOut(reason='') {
+  if(isRemote)mqttLink.close();
+  session++; key=''; current=null; endPolling(); $('console').inert=false;
+  cameraAction=''; previewFailed=false; wantsPreview=false; ++previewIntent;
+  resetAi();
+  pendingArm=0; waitForStatus=true; resetChoice();
+  $('console').hidden=$('stop').hidden=true; $('login').hidden=false;
+  $('password').value=''; $('loginMsg').textContent=reason; $('link').textContent=modeLabel;
+  for(const motor of motors)motor.input.disabled=true;
+}
+function page(name) {
+  if(view==='tests' && name!=='tests') leavePreview();
+  if(view==='settings' && name!=='settings') resetAi();
+  if(view!==name)resetChoice();
+  view=name;
+  for(const el of document.querySelectorAll('[data-page]')) {
+    const active=el.dataset.page===name; el.setAttribute('aria-selected',active);
+    $(el.dataset.page).hidden=!active;
+  }
+  renderPage();
+  window.scrollTo(0,0);
+}
+function activityText(a){
+  const t=a.activity;
+  if(t.mode==='center')return '正在居中';
+  if(t.mode==='home')return '返回原點中';
+  if(t.mode==='stand')return '返回站姿中';
+  if(a.calibrating)return '標定中';
+  if(t.mode==='preset')return (routines[t.preset] || '預設動作')+' · 執行中';
+  if(t.idleEnabled)return '微動已開啟';
+  const active={enter:'示教準備中',record:'示教錄製中',exit:'返回站姿中',play:'示教播放中',slider:'單軸移動中',pose:'姿態控制'};
+  return active[t.mode] || (a.busy?'執行中':!a.ready?'等待回授':a.hasZero?'已標定':'尚未標定');
+}
+function motionStatus(a,base=activityText(a)){
+  return a.busy && a.activity.phase==='settle'?base+' · 等待停穩':base;
+}
+function connected(a){
+  return !!a && !!key && view==='control' && !document.hidden && !pendingArm && !waitForStatus && Number.isInteger(a.epoch);
+}
+function canStart(action,a){
+  if(!connected(a))return false;
+  const t=a.activity;
+  if(action==='teach_cancel')return ['enter','record','exit','play'].includes(t.mode) || (!a.busy && !a.calibrating && !t.idleEnabled && t.frames>0);
+  if(a.busy || a.calibrating || !a.ready || t.idleEnabled)return false;
+  if(action==='calibrate_begin')return a.storageOk;
+  if(action==='center' || action==='relax')return true;
+  if((action==='home' || action==='stand') && !a.storageOk)return false;
+  if(!a.hasZero)return false;
+  if(action==='teach_start')return t.canRecord;
+  if(action==='teach_play')return t.canPlay;
+  return t.canRun;
+}
+function renderCalibration(a){
+  const moving=a.activity.mode==='center';
+  const adjusting=a.calibrating && !a.busy && !moving;
+  const canCal=connected(a) && adjusting && a.canCalibrate && a.ready && a.storageOk;
+  $('guide').hidden=!adjusting;
+  $('beginCal').hidden=a.calibrating;
+  $('beginCal').disabled=!!actionChoice || !canStart('calibrate_begin',a);
+  put($('beginCal'),a.hasZero?'重新標定':'開始標定');
+  $('cancelCal').hidden=!adjusting;
+  $('cancelCal').disabled=!connected(a);
+  badge('zeroState',!a.storageOk?'儲存異常':a.calibrating?'標定中':a.hasZero?'零點已儲存':'尚未標定',a.storageOk && a.hasZero && !a.calibrating);
+  put($('zeroHint'),moving?motionStatus(a,'居中約需 3 秒，請勿扳動關節。'):
+    !a.storageOk?'主板無法存取零點，請查看序列監控。':
+    adjusting?'五軸已卸力，請托住手臂。':
+    a.calibrating?'請等待手臂停止。':a.hasZero?'':'請先標定五軸。');
+  put($('calPositions'),'目前刻度（ID 1～5）　'+a.positions.map(n=>fmt(n)).join(' / '));
+  if(overwritePose && (!canCal || !$('poseCheck').checked ||
+      overwritePose.some((v,i)=>!validPosition(a.positions[i]) || Math.abs(v-a.positions[i])>2))){
+    cancelOverwrite();
+    toast('姿勢或標定條件已變更，請重新核對五軸。',true);
+  }
+  $('overwritePrompt').hidden=!overwritePose;
+  $('acceptOverwrite').disabled=!overwritePose;
+  if(!canCal)$('poseCheck').checked=false;
+  $('poseCheck').disabled=!canCal;
+  $('cal').disabled=!canCal || !$('poseCheck').checked || !!overwritePose;
+  put($('calHint'),a.error || (overwritePose?'請保持姿勢。任一軸偏移超過 2 刻度時會取消覆寫。':
+    !a.canCalibrate?'請保持靜止，確認五軸刻度都在 100～900 之間。':'儲存後會繼續卸力。請保持支撐。'));
+}
+const motors=axes.map(id=>{
+  const input=$('motor'+id), output=$('target'+id);
+  const motor={input,output,edit:null};
+  // 網頁定期取得回授。拖曳期間只更新文字，不用回授改寫手指選取的位置。
+  input.oninput=()=>{
+    const a=current?.arm;
+    if(input.disabled || actionChoice || !canStart('slider',a))return;
+    motor.edit=a.epoch;
+    put(output,'目前 '+fmt(a.positions[id-1])+'　選取 '+input.value);
+  };
+  input.onchange=()=>{
+    const a=current?.arm, position=Number(input.value);
+    const valid=motor.edit!=null && motor.edit===a?.epoch;
+    motor.edit=null;
+    if(!valid || input.disabled || actionChoice || !canStart('slider',a) ||
+       !validPosition(position) || position<1)return refreshControls();
+    armCommand('slider',{id,position});
+  };
+  input.onpointercancel=input.onblur=()=>{motor.edit=null;refreshControls()};
+  return motor;
+});
+function renderMotors(a){
+  const canMove=canStart('slider',a) && !actionChoice;
+  $('center').disabled=!!actionChoice || !canStart('center',a);
+  put($('manualHint'),a.error || (a.activity.mode==='slider'?motionStatus(a):''));
+  put($('angleHead'),a.hasZero?'相對角度':'原始角度');
+  put($('feedback'),a.error || a.notice || (!a.ready?'等待五軸回授。':''));
+  $('feedback').classList.toggle('alert',!!a.error);
+  const trip=typeof a.lastTrip==='string'?a.lastTrip.trim():'';
+  $('lastTrip').hidden=!trip;
+  put($('lastTrip'),trip?'最近中止紀錄 · '+trip:'');
+  motors.forEach((motor,i)=>{
+    const {input,output}=motor, pos=a.positions[i], goal=a.goal?.[i];
+    const enabled=a.enabled?.[i], angle=a.angles?.[i];
+    input.disabled=!canMove || !validPosition(pos);
+    if(input.disabled || motor.edit!==a.epoch)motor.edit=null;
+    if(motor.edit===null && validPosition(pos))input.value=String(Math.max(1,pos));
+    put(output,'目前 '+fmt(pos)+(motor.edit!==null?'　選取 '+input.value:'　目標 '+fmt(goal)));
+    updateRow($('axes'),i,[i+1,enabled==null?'—':enabled?'出力':'卸力',fmt(pos),fmt(goal),
+      Number.isFinite(angle)?fmt(angle,1)+'°':'—',fmt(a.zero?.[i]),fmt(a.speedRaw?.[i]),driveDuty(a.loadRaw?.[i])],motor.edit!==null);
+  });
+}
+const poseAxes=[
+  ['x','X · 前後',3,'cm','向後','向前'],['y','Y · 左右',2,'cm','向右','向左'],['z','Z · 高度',5,'cm','向下','向上'],
+  ['yaw','Yaw · 偏航',60,'°','右轉','左轉'],['pitch','Pitch · 俯仰',30,'°','抬頭','低頭'],['roll','Roll · 側傾',30,'°','右傾','左傾']
+];
+const poseTargets=poseAxes.map(([axis,title])=>{
+  $('poseAxis').add(new Option(title,axis));
+  const cell=document.createElement('span'), value=document.createElement('b');
+  cell.append(title.split(' ')[0],value);
+  $('poseTargets').append(cell);
+  return value;
+});
+function poseInfo(){return poseAxes[$('poseAxis').selectedIndex] || poseAxes[0]}
+function resetPoseDelta(){
+  const limit=poseInfo()[2];
+  $('poseDelta').min=-limit;
+  $('poseDelta').max=limit;
+  $('poseDelta').value=0;
+  renderPose(current?.arm);
+}
+function renderPose(a){
+  const [, ,limit,unit,negative,positive]=poseInfo(), delta=Number($('poseDelta').value);
+  const active=canStart('pose',a) && !actionChoice;
+  $('poseFields').disabled=!active;
+  $('stand').disabled=!active || !a.storageOk;
+  $('applyPose').disabled=!active || !Number.isInteger(delta) || delta===0 || Math.abs(delta)>limit;
+  put($('poseValue'),(delta<0?negative:delta>0?positive:'')+' '+Math.abs(delta)+' '+unit);
+  put($('poseHint'),a?.error || (a?.activity.mode==='pose'?motionStatus(a):'增量範圍 ±'+limit+' '+unit));
+  poseTargets.forEach((cell,i)=>put(cell,fmt(a?.pose?.[i],1)+' '+poseAxes[i][3]));
+}
+$('poseAxis').onchange=resetPoseDelta;
+$('poseDelta').oninput=()=>renderPose(current?.arm);
+$('applyPose').onclick=()=>{
+  if(!$('applyPose').disabled)askAction('pose',{axis:poseInfo()[0],delta:Number($('poseDelta').value)});
+};
+$('stand').onclick=()=>askAction('stand');
+$('relax').onclick=()=>askAction('relax');
+$('home').onclick=()=>askAction('home');
+$('center').onclick=()=>askAction('center');
+$('beginCal').onclick=()=>askAction('calibrate_begin');
+$('cancelCal').onclick=()=>{
+  if(connected(current?.arm) && current.arm.calibrating && !current.arm.busy)armCommand('calibrate_cancel');
+};
+const routineButtons=routines.map((name,index)=>{
+  const button=document.createElement('button');
+  button.type='button'; button.className='ghost'; button.disabled=true;
+  button.textContent=name;
+  button.onclick=()=>askAction('preset',{index});
+  $('routines').append(button);
+  return button;
+});
+function askAction(action,params={}){
+  const a=current?.arm;
+  if(!canStart(action,a))return;
+  cancelAction();
+  actionChoice={action,params,epoch:a.epoch,mode:a.activity.mode};
+  const homeWarning='手臂會直接回到原廠站姿。請清空前後空間並將雙手移開。';
+  const prompts={
+    calibrate_begin:['calPrompt','約 3 秒移至刻度 512 後卸力。請清空路徑、避開關節並準備支撐。','確認開始標定'],
+    center:['centerPrompt','約 3 秒移至刻度 512，保留零點。請清空路徑並將雙手移開。','確認居中'],
+    relax:['runPrompt','請先托住手臂，確認卸力後再移動，勿強扳。','確認放鬆'],
+    home:['runPrompt',homeWarning,'確認回原點'],
+    preset:['runPrompt','直接移到「'+routines[params.index]+'」起點，結束後'+(params.index<7?'回原廠站姿':'回原 IK 姿態')+'。請清空範圍並將雙手移開。','確認執行'],
+    idle:['idlePrompt','啟動時五軸可能一起移至 IK 目標。請清空範圍並將雙手移開。','確認開啟'],
+    teach_start:['teachPrompt','先回站姿，約 1.5 秒後卸力。請準備支撐，等「示教錄製中」再移動。重錄會覆蓋舊動作。','確認錄製'],
+    teach_play:['teachPrompt','直接移到錄製起點，播放後回站姿。請清空範圍並將雙手移開。','確認播放'],
+    teach_cancel:['teachPrompt','取消後將捨棄本次示教軌跡，無法復原。請避開關節。','確認捨棄'],
+    stand:['posePrompt',homeWarning,'確認回站姿'],
+    pose:['posePrompt','按 IK 目標調整 '+poseInfo()[1]+'，'+$('poseValue').textContent+'。目前關節位置可能與目標相差很大，請確認空間。','確認調整']
+  };
+  const [parent,warning,ok]=prompts[action];
+  $(parent).append($('actionPrompt'));
+  put($('actionWarning'),warning);
+  put($('confirmAction'),ok);
+  $('actionPrompt').hidden=false;
+  $('confirmAction').disabled=false;
+  refreshControls();
+}
+function renderActions(a){
+  const t=a.activity, mode=t.mode;
+  const recording=mode==='record', playing=mode==='play', recorded=t.frames>0;
+  const teaching=['enter','record','exit','play'].includes(mode);
+  const runnable=canStart('preset',a);
+  $('relax').disabled=!!actionChoice || !canStart('relax',a);
+  $('home').disabled=!!actionChoice || !canStart('home',a);
+  const selected=actionChoice?.action==='preset'?actionChoice.params.index:mode==='preset'?t.preset:-1;
+  routineButtons.forEach((button,index)=>{
+    button.disabled=!runnable || (!!actionChoice && actionChoice.action!=='preset');
+    const pressed=String(index===selected);
+    if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);
+  });
+  badge('mode',activityText(a),a.hasZero && a.ready && !a.error);
+  const timing=seconds(t.elapsedMs)+(t.durationMs>0?' / '+seconds(t.durationMs):'');
+  $('runMeter').hidden=mode!=='preset' || !(t.durationMs>0);
+  if(!$('runMeter').hidden){
+    $('runMeter').max=t.durationMs;
+    $('runMeter').value=t.elapsedMs;
+  }
+  const released=a.ready && a.enabled?.length===5 && a.enabled.every(v=>v===false);
+  put($('runText'),a.error || (mode==='preset'?motionStatus(a)+' · '+timing:
+    released && !a.busy && !a.calibrating?'五軸已確認卸力。請托住手臂，遇到阻力請勿強扳。':
+      mode==='home' || mode==='stand'?motionStatus(a):''));
+  const ends=axes.filter(id=>a.endpointMask & (1<<(id-1)));
+  $('endpoint').hidden=!ends.length;
+  put($('endpoint'),ends.length?'ID '+ends.join('、')+' 的目標到達刻度 1 或 1023，請核對零點。':'');
+  $('idleToggle').disabled=t.idleEnabled?!connected(a):!runnable || !!actionChoice;
+  put($('idleToggle'),t.idleEnabled?'關閉微動':'開啟微動');
+  $('teachStart').hidden=teaching;
+  $('teachEnd').hidden=!recording;
+  $('teachEnd').disabled=!recording || !connected(a) || !!actionChoice;
+  $('teachStart').disabled=!canStart('teach_start',a) || !!actionChoice;
+  $('teachPlay').disabled=!canStart('teach_play',a) || !!actionChoice;
+  $('teachCancel').hidden=!teaching && !recorded;
+  $('teachCancel').disabled=!canStart('teach_cancel',a) || !!actionChoice;
+  put($('teachCancel'),teaching?'取消示教':'捨棄軌跡');
+  put($('teachStart'),recorded?'重新錄製':'開始錄製');
+  badge('teachBadge',teaching?activityText(a):recorded?'已錄製':'尚未錄製',recorded||playing);
+  $('recordMeter').hidden=!recording && !(playing && t.durationMs>0);
+  if(!$('recordMeter').hidden){
+    $('recordMeter').max=recording?150:t.durationMs;
+    $('recordMeter').value=recording?t.frames:t.elapsedMs;
+  }
+  put($('teachText'),recording?t.frames+' / 150 筆':playing?timing:recorded?seconds(t.recordedMs)+' · '+t.frames+' 筆 · 斷電清除':'最長 15 秒');
+  put($('teachHint'),a.error || (recording?'錄製中。完成或錄滿時會自動回站姿，請提前讓開。':
+    mode==='enter'?motionStatus(a,'準備回站姿，尚未錄製。'):mode==='exit'?motionStatus(a,'錄製已結束，請避開關節。'):
+    playing?motionStatus(a,'示教播放中，請勿觸碰手臂。'):''));
+}
+function refreshControls(){
+  const a=current?.arm;
+  if(!a)return;
+  if(actionChoice && (actionChoice.epoch!==a.epoch || actionChoice.mode!==a.activity.mode ||
+     !canStart(actionChoice.action,a)))cancelAction();
+  renderCalibration(a);
+  renderMotors(a);
+  renderActions(a);
+  renderPose(a);
+}
+$('cancelAction').onclick=()=>{cancelAction();refreshControls()};
+$('confirmAction').onclick=()=>{
+  const c=actionChoice;
+  if(!c || !canStart(c.action,current?.arm) || c.epoch!==current.arm.epoch || c.mode!==current.arm.activity.mode)return;
+  armCommand(c.action,{...c.params,confirm:true});
+};
+$('teachStart').onclick=()=>askAction('teach_start');
+$('teachPlay').onclick=()=>askAction('teach_play');
+$('teachCancel').onclick=()=>askAction('teach_cancel');
+$('teachEnd').onclick=()=>{
+  if(!$('teachEnd').disabled && connected(current?.arm))armCommand('teach_end');
+};
+$('idleToggle').onclick=()=>{
+  if($('idleToggle').disabled || !connected(current?.arm))return;
+  if(current.arm.activity.idleEnabled)armCommand('idle',{on:false});
+  else askAction('idle',{on:true});
+};
+function displayTests(t,a){
+  const ready=t?.ready;
+  badge('touchBadge',!ready?'未啟動':t.down?'觸摸中':'已放開',!!ready);
+  $('touchLevel').textContent=ready?(t.down?'0':'1'):'—';
+  $('touchCount').textContent=ready?fmt(t.count):'—';
+  $('durationTitle').textContent=t?.down?'已按住':'上次按住';
+  $('touchTime').textContent=ready&&(t.count||t.down)?fmt(t.ms/1000,2)+' s':'—';
+  let count=0;
+  axes.forEach((id,i)=>{
+    const fault=a.fault?.[i], valid=validPosition(a.positions[i]);
+    const result=fault?'異常 0x'+fault.toString(16).toUpperCase().padStart(2,'0'):valid?'正常':'等待中';
+    if(valid && !fault)count++;
+    updateRow($('busRows'),i,[id,fmt(a.startup?.[i]),fmt(a.positions[i]),fmt(a.speedRaw?.[i]),fmt(a.loadRaw?.[i]),result]);
+  });
+  badge('rxBadge',count+' / 5 正常',count===5);
+  put($('busHelp'),a.error || (count===5?'':'請檢查舵機供電與回覆。'));
+}
+function display(d){
+  $('console').inert=false;
+  waitForStatus=false;
+  if(!d.camera && !d.cameraOpening && !cameraAction && wantsPreview){wantsPreview=false;stopVideo()}
+  if(current && (current.arm.epoch!==d.arm.epoch || current.arm.calibrating!==d.arm.calibrating ||
+     current.arm.hasZero!==d.arm.hasZero))resetChoice();
+  current=d;
+  renderPage();
+}
+function renderSpeech(d){
+  const text=$('words').value.trim();
+  const reason=!d?.ai?.unlocked?(d?.ai?.saved?'API Key 尚未解鎖，請重新登入或更新金鑰。':'請先在「設定與狀態」儲存 OpenAI API Key。'):
+    !text?'請輸入朗讀文字。':new TextEncoder().encode(text).length>180?'文字超過 180 個 UTF-8 位元組，請縮短。':'';
+  $('say').disabled=!!reason || !d?.speaker || !!d.speaking || !!d.micTest || !!d.ai.testing;
+  const hint=reason || d?.speechError || '';
+  put($('speechHint'),hint);
+  $('speechHint').hidden=!hint;
+}
+function renderPage(){
+  const d=current;
+  if(!d)return;
+  const a=d.arm;
+  badge('state',activityText(a),a.ready && a.hasZero && !a.calibrating && !a.error);
+  put($('link'),(isRemote?'MQTT · ':'')+'Wi-Fi '+fmt(d.rssi)+' dBm');
+  if(view==='settings')return displaySettings(d);
+  if(view==='control'){
+    refreshControls();
+    put($('volts'),fmt(a.voltage,1)+' V');
+    put($('xyz'),a.xyz_mm?'末端估計 XYZ　'+a.xyz_mm.map(n=>fmt(n)).join(' / ')+' mm':'');
+    $('guideFace').disabled=!d.lcd;
+    return;
+  }
+  displayTests(d.touch,a);
+  $('presets').hidden=!d.lcd;
+  $('guideFace').disabled=$('show').disabled=$('neutral').disabled=$('all').disabled=!d.lcd;
+  if(!$('faces').options.length) d.faces.forEach(f=>$('faces').add(new Option((label[f]||f)+' · '+f,f)));
+  badge('nowFace',d.lcd?label[d.face]||d.face:'未啟動',d.lcd);
+  const mic=d.micTest||'';
+  badge('talk',!d.speaker?'未啟動':mic || (d.speaking?'朗讀中':'待機'),d.speaker);
+  renderSpeech(d);
+  $('tone').disabled=!d.speaker || d.speaking || !!mic;
+  $('quiet').disabled=!d.speaking && !mic;
+  $('micTest').disabled=$('tone').disabled || d.rms<0;
+  $('micNote').textContent=d.micError||'';
+  $('rms').textContent=d.rms<0?'未取得收音':fmt(d.rms)+' RMS';
+  $('meter').value=Math.min(1,Math.log10(1+Math.max(0,d.rms))/4.5);
+  const m=d.imu;
+  badge('imu',m.online?'即時讀值':'未偵測',m.online);
+  $('readings').hidden=!m.online; $('noImu').hidden=m.online;
+  if(m.online) {
+    for(const k of ['accel','gyro']) $(k).innerHTML=m[k].map((n,i)=>'<div><small>'+'XYZ'[i]+'</small><b>'+fmt(n,2)+'</b></div>').join('');
+    $('tilt').textContent=m.calibrated?'Roll  '+fmt(m.roll,1)+'°　 Pitch  '+fmt(m.pitch,1)+'°　 Yaw  '+fmt(m.yaw,1)+'°':'IMU 校正中，請保持靜止';
+  }
+  renderCamera();
+}
+// 暫存輸入只存在於此頁。測試後保留欄位，方便使用者再按儲存。
+let aiBusy=false, aiRequest=0, aiClearTimer=0, aiShowTest=true;
+function aiMessage(text,bad=false){
+  put($('aiResult'),text);
+  $('aiResult').classList.toggle('err',bad);
+}
+function cancelKeyClear(){
+  clearTimeout(aiClearTimer);
+  aiClearTimer=0;
+  put($('aiSave'),'儲存設定');
+  $('aiSave').classList.remove('danger');
+}
+function resetAi(){
+  ++aiRequest;
+  resetWake();
+  resetDrive();
+  aiBusy=false;
+  aiShowTest=true;
+  cancelKeyClear();
+  $('apiKey').value='';
+  $('mqttPassword').value='';
+  $('mqttSave').disabled=true;
+  put($('cloudMessage'),'');
+  $('aiCard').hidden=$('aiPhoto').hidden=true;
+  $('apiKey').disabled=$('aiSave').disabled=$('aiTest').disabled=true;
+  put($('aiVoice'),'');
+  put($('aiTool'),'');
+  $('aiTool').hidden=true;
+  put($('aiAnswer'),'');
+  aiMessage('');
+}
+function renderAi(ai){
+  if(!ai || !key || !securePage){resetAi();return}
+  renderWake(ai);
+  renderDrive();
+  $('aiCard').hidden=false;
+  const aiState=!ai.saved?'尚未設定':ai.unlocked?'已儲存，已解鎖':'已儲存，尚未解鎖';
+  badge('aiBadge',aiState,!!(ai.saved && ai.unlocked));
+  const busy=aiBusy || ai.testing;
+  const blank=!$('apiKey').value.trim();
+  $('apiKey').disabled=busy;
+  $('aiTest').disabled=busy || (blank && !ai.unlocked);
+  $('aiSave').disabled=busy || (blank && !ai.saved);
+  $('apiKey').placeholder=ai.saved?'已儲存，輸入新金鑰即可更換':'sk-…';
+  const savedHint=ai.unlocked?'留白可測試已存金鑰。':'請使用原帳密重新登入或更新金鑰。';
+  put($('aiHint'),ai.saved?savedHint+'留白儲存會先請你確認清除。':'測試連線後，按「儲存設定」將金鑰存入手臂。');
+  if(!aiBusy && !aiClearTimer && aiShowTest)aiMessage(ai.testing?'正在測試連線…':ai.test || '');
+  put($('aiVoice'),ai.voice || (ai.local || ai.unlocked?'輕觸頭頂後放開，說出指令或提問。':'語音功能尚未就緒'));
+  const tool=typeof ai.tool==='string'?ai.tool.trim():'';
+  put($('aiTool'),tool?'最近執行　'+tool:'');
+  $('aiTool').hidden=!tool;
+  put($('aiAnswer'),ai.answer || '');
+  $('aiPhoto').hidden=!(ai.photo>0);
+}
+$('apiKey').oninput=()=>{
+  cancelKeyClear();
+  aiShowTest=false;
+  aiMessage('');
+  renderAi(current?.ai);
+};
+async function submitAi(save){
+  const ai=current?.ai;
+  if(!key || !securePage || !ai || aiBusy || ai.testing || view!=='settings')return;
+  const apiKey=$('apiKey').value.trim();
+  if(apiKey && !/^sk-[A-Za-z0-9_-]{13,509}$/.test(apiKey)){
+    aiShowTest=false;
+    aiMessage('請輸入以 sk- 開頭的有效 OpenAI API Key，長度為 16～512 字元。',true);
+    return;
+  }
+  if(!apiKey && !(save?ai.saved:ai.unlocked))return;
+  // 使用兩次點擊確認，避免瀏覽器對話框阻塞輪詢。
+  if(save && !apiKey && !aiClearTimer){
+    aiShowTest=false;
+    put($('aiSave'),'確認清除');
+    $('aiSave').classList.add('danger');
+    aiMessage('再次按下「確認清除」會移除手臂已儲存的 API Key。',true);
+    aiClearTimer=setTimeout(()=>{cancelKeyClear();aiMessage('已取消清除。')},8000);
+    return;
+  }
+  cancelKeyClear();
+  const id=++aiRequest;
+  aiBusy=true;
+  aiShowTest=false;
+  renderAi(ai);
+  aiMessage(save?'正在儲存設定…':'正在測試連線…');
+  try{
+    await request('command',{action:save?'ai_save':'ai_test',apiKey});
+    if(id!==aiRequest)return;
+    ++revision;
+    if(save){
+      $('apiKey').value='';
+      aiMessage(apiKey?'設定已儲存。':'已清除 API Key。');
+    }else{
+      aiShowTest=true;
+    }
+  }catch(e){
+    if(id===aiRequest)aiMessage(e.message.includes('sk-')?'操作失敗，請確認 API Key。':e.message,true);
+  }finally{
+    if(id===aiRequest){
+      aiBusy=false;
+      // 等下一輪裝置回報才重新啟用，避免顯示上一筆測試結果。
+    }
+  }
+}
+$('aiTest').onclick=()=>submitAi(false);
+$('aiSave').onclick=()=>submitAi(true);
+// 取名與金鑰是兩筆獨立設定。輪詢只在沒有編輯草稿時回填已儲存的名字。
+let wakeEdit=0, wakeRequest=0, wakeSent=null, wakeError='';
+function resetWake(){
+  ++wakeRequest;
+  wakeEdit=0;
+  wakeSent=null;
+  wakeError='';
+  $('wakeName').value='';
+  $('wakeCard').hidden=$('wakeName').disabled=$('wakeSave').disabled=true;
+  put($('wakeResult'),'');
+}
+function renderWake(ai){
+  const field=$('wakeName');
+  $('wakeCard').hidden=typeof ai.wakeName!=='string';
+  if($('wakeCard').hidden)return;
+  const pending=ai.wakePending || !!wakeSent?.sending || wakeSent?.prior===ai;
+  if(wakeSent && !pending){
+    if(wakeSent.edit===wakeEdit && ai.wakeName===wakeSent.name)wakeEdit=0;
+    wakeSent=null;
+  }
+  if(!wakeEdit && field.value!==ai.wakeName)
+    field.value=ai.wakeName;
+  field.disabled=false;
+  $('wakeSave').disabled=pending || (!field.value.trim() && !ai.wakeName && !ai.wakeEnabled);
+  badge('wakeBadge',pending?'設定中':ai.wakeEnabled?'已啟用':'已停用',!pending && ai.wakeEnabled);
+  put($('wakeResult'),wakeError || (pending?'正在更新喚醒名字…':ai.wakeResult || ''));
+  $('wakeResult').classList.toggle('err',!!wakeError);
+}
+function cancelClearWhenNaming(){
+  if(aiClearTimer){cancelKeyClear();aiMessage('已取消清除 API Key。')}
+}
+$('wakeCard').onfocusin=cancelClearWhenNaming;
+$('wakeName').oncompositionstart=$('wakeName').oninput=()=>{
+  ++wakeEdit;
+  wakeError='';
+  if(current?.ai)renderWake(current.ai);
+};
+$('wakeSave').onclick=async()=>{
+  const ai=current?.ai;
+  if(!key || !securePage || !ai || view!=='settings' || $('wakeSave').disabled || wakeSent || ai.wakePending)return;
+  cancelClearWhenNaming();
+  const wakeName=$('wakeName').value.trim().replace(/\s+/gu,' ').replace(/ü/giu,'v');
+  if(wakeName && (!/^\p{Script=Han}{2,5}$/u.test(wakeName) && !/^[a-zü]+(?: [a-zü]+){1,4}$/iu.test(wakeName))){
+    wakeError='請輸入 2～5 個中文字，或以空格分隔的 2～5 個無聲調拼音。';
+    renderWake(ai);
+    return;
+  }
+  if(new TextEncoder().encode(wakeName).length>47){
+    wakeError='喚醒名字不可超過 47 個 UTF-8 位元組。';
+    renderWake(ai);
+    return;
+  }
+  const id=++wakeRequest;
+  wakeError='';
+  wakeSent={name:wakeName,edit:wakeEdit,sending:true};
+  renderWake(ai);
+  try{
+    await request('command',{action:'wake_save',wakeName});
+    if(id!==wakeRequest)return;
+    ++revision;
+    wakeSent.sending=false;
+    wakeSent.prior=current.ai;
+  }catch(e){
+    if(id!==wakeRequest)return;
+    wakeSent=null;
+    wakeError=e.message;
+    renderWake(current.ai);
+  }
+};
+let driveRequest=0, drivePending=false, driveTimer=0;
+function driveMessage(text,bad=false){
+  put($('driveMessage'),text);
+  $('driveMessage').classList.toggle('err',bad);
+}
+function cancelDriveDisable(){
+  clearTimeout(driveTimer);
+  driveTimer=0;
+  put($('driveDisable'),'停用上傳');
+  $('driveDisable').classList.remove('danger');
+}
+function resetDrive(){
+  ++driveRequest;
+  drivePending=false;
+  cancelDriveDisable();
+  $('driveToken').value='';
+  $('driveCard').hidden=true;
+  put($('driveStatus'),'');
+  driveMessage('');
+}
+function renderDrive(){
+  const d=current, ai=d?.ai, field=$('driveToken');
+  $('driveCard').hidden=!key || !securePage || view!=='settings' || !ai || typeof d.driveConfigured!=='boolean';
+  if($('driveCard').hidden)return;
+  const saved=d.driveConfigured, busy=drivePending || !!ai.driveBusy;
+  if(driveTimer && (busy || !saved)){cancelDriveDisable();driveMessage('')}
+  badge('driveBadge',ai.driveBusy?'處理中':saved?'已儲存密鑰':'尚未設定',saved);
+  field.disabled=busy;
+  field.placeholder=saved?'已儲存，貼上新密鑰即可更換':'貼上 RIG_ARM_UPLOAD_TOKEN';
+  $('driveSave').disabled=busy || !field.value.trim();
+  $('driveUpload').disabled=busy || !saved || !!field.value.trim();
+  $('driveDisable').hidden=!saved;
+  $('driveDisable').disabled=busy;
+  put($('driveStatus'),saved?ai.driveStatus || '等候拍照指令':'請先儲存上傳密鑰。');
+}
+$('driveCard').onfocusin=cancelClearWhenNaming;
+$('driveToken').oninput=()=>{cancelDriveDisable();driveMessage('');renderDrive()};
+async function submitDrive(action,button){
+  if(!key || !securePage || view!=='settings' || !current?.ai || drivePending || current.ai.driveBusy || $(button).disabled)return;
+  const save=action==='drive_save', disable=action==='drive_disable';
+  if(disable && !driveTimer){
+    put($('driveDisable'),'確認停用');
+    $('driveDisable').classList.add('danger');
+    driveMessage('再次按下會移除手臂內的上傳密鑰，保留 Drive 裡的照片。',true);
+    driveTimer=setTimeout(()=>{cancelDriveDisable();driveMessage('已取消停用。')},8000);
+    return;
+  }
+  cancelDriveDisable();
+  const body={action};
+  if(save){
+    body.driveToken=$('driveToken').value.trim();
+    if(!/^[0-9a-f]{64}$/.test(body.driveToken))return driveMessage('請貼上 64 個小寫十六進位字元的上傳密鑰。',true);
+  }else if(disable)body.confirm=true;
+  const id=++driveRequest;
+  drivePending=true;
+  $('driveToken').value='';
+  driveMessage('正在送出…');
+  renderDrive();
+  try{
+    await request('command',body);
+    if(id!==driveRequest)return;
+    ++revision;
+    driveMessage(save?'已儲存密鑰，可按「拍照上傳」測試。':disable?'已停用 Google Drive 上傳。':'');
+  }catch(e){
+    if(id===driveRequest)driveMessage(e.message,true);
+  }finally{
+    if(id===driveRequest)drivePending=false;
+    // 收到下一次狀態回報後才重新啟用按鈕。
+  }
+}
+$('driveSave').onclick=()=>submitDrive('drive_save','driveSave');
+$('driveDisable').onclick=()=>submitDrive('drive_disable','driveDisable');
+$('driveUpload').onclick=()=>submitDrive('drive_upload','driveUpload');
+$('aiPhoto').onclick=async e=>{
+  e.preventDefault();
+  const s=session, version=current?.ai?.photo;
+  if(!key || !(version>0))return;
+  try{
+    const blob=await request('photo');
+    if(s!==session || view!=='settings' || current?.ai?.photo!==version)return;
+    if(blob.type!=='image/jpeg' || !blob.size)throw Error('無法取得照片');
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(blob);
+    link.download='rig-arm-'+version+'.jpg';
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),15000);
+  }catch(e){if(s===session)toast(e.message,true)}
+};
+window.addEventListener('pagehide',resetAi);
+let configuring=false;
+$('mqttPassword').oninput=()=>{$('mqttSave').disabled=configuring || !$('mqttPassword').value};
+async function configureMqtt(disable){
+  if(!key || isRemote || configuring || view!=='settings')return;
+  const p=$('mqttPassword').value;
+  if(!disable && (!p || new TextEncoder().encode(p).length>128)){
+    put($('cloudMessage'),'請輸入 1～128 位元組的裝置端密碼。');return;
+  }
+  const s=session;
+  configuring=true;
+  $('mqttPassword').value='';
+  $('mqttSave').disabled=$('mqttDisable').disabled=$('mqttPassword').disabled=true;
+  put($('cloudMessage'),'正在儲存…');
+  try{
+    await request('command',disable?{action:'mqtt_disable'}:{action:'mqtt_save',mqttPassword:p});
+    if(s===session)put($('cloudMessage'),disable?'遠端已停用。':'已儲存，請查看連線狀態。');
+  }catch(e){if(s===session)put($('cloudMessage'),e.message)}
+  finally{
+    configuring=false;
+    $('mqttDisable').disabled=$('mqttPassword').disabled=false;
+  }
+}
+$('mqttSave').onclick=()=>configureMqtt(false);
+$('mqttDisable').onclick=()=>configureMqtt(true);
+function displaySettings(d){
+  if(!isRemote){
+    badge('cloudState',d.mqttState || '尚未啟用',d.mqttState==='已連線');
+    $('mqttDisable').hidden=!d.mqttConfigured;
+  }
+  renderAi(d.ai);
+  if(document.activeElement!==$('volume')) {
+    $('volume').value=d.volume; $('volumeNo').textContent=d.volume+'%';
+  }
+  $('report').replaceChildren();
+  for(const [name,value] of [[isRemote?'連線方式':'IP 位址',d.ip],['啟動時間',fmt(d.uptime)+' 秒'],['PSRAM 讀寫',d.psramOk?'通過':'異常'],['PSRAM 可用 / 總計',fmt(d.free/1048576,2)+' / '+fmt(d.psram/1048576)+' MiB'],['表情數量',d.faces.length],['主板零點',!d.arm.storageOk?'儲存異常':d.arm.hasZero?'已儲存':'尚未標定']]) {
+    const row=document.createElement('div'); const l=document.createElement('span'); const r=document.createElement('b');
+    l.textContent=name; r.textContent=value; row.append(l,r); $('report').append(row);
+  }
+}
+let revision=0, pollEpoch=0, statusAbort=null, suspended=false;
+function endPolling(){
+  ++pollEpoch;
+  clearTimeout(timer);
+  statusAbort?.abort(); statusAbort=null;
+  stopVideo();
+}
+// 切換畫面只取消瀏覽器的狀態和影像查詢。已送出的操作保持原狀，不重送。
+function suspendPage(){
+  if(suspended)return;
+  suspended=true;
+  endPolling();
+  if(!key)return;
+  waitForStatus=true;
+  resetChoice();
+  leavePreview();
+  $('console').inert=true; // 手動停止位於 header，仍可立即操作。
+}
+function resumePage(){
+  if(document.hidden || !suspended)return;
+  suspended=false;
+  if(!key)return;
+  put($('link'),'更新手臂狀態中…');
+  poll(session);
+}
+async function poll(s,epoch=pollEpoch,retries=0){
+  const active=()=>s===session && epoch===pollEpoch && !!key && !suspended && !document.hidden;
+  if(!active())return;
+  const rev=revision, started=Date.now();
+  const abort=statusAbort=new AbortController();
+  try{
+    const data=await request('status',undefined,abort);
+    if(active()&&rev===revision){
+      display(data);
+      // 狀態與預覽依序取回，控制指令仍可立即送出。
+      const now=Date.now(), budget=isRemote?3200:950-(now-started);
+      if(preview && !pendingArm && now>=frameDue && budget>=500)await pullFrame(generation,budget);
+    }
+  }catch(e){
+    if(!active())return; // 401 已撤銷工作階段，切到背景也不再重試。
+    if(retries>=3){signedOut(e.message);return}
+    // 手機解鎖後 Wi-Fi 可能還沒恢復。只重試讀取狀態，絕不重送操作。
+    waitForStatus=true;
+    resetChoice();
+    $('console').inert=true;
+    stopVideo();
+    put($('link'),'等待手臂回應…');
+    timer=setTimeout(()=>poll(s,epoch,retries+1),500*(retries+1));
+    return;
+  }
+  finally{if(statusAbort===abort)statusAbort=null}
+  if(!active())return;
+  const period=isRemote?(preview?Math.min(1600,Number($('camRate').value)):current?.arm?.busy?550:1500):
+    view==='control'?150:view==='tests'&&!preview?300:500;
+  const end=Date.now();
+  let delay=period-(end-started);
+  if(preview && frameDue>end)delay=Math.min(delay,frameDue-end);
+  timer=setTimeout(()=>poll(s,epoch),Math.max(30,delay));
+}
+async function cmd(action,params={},message=''){
+  if(actionChoice){cancelAction();refreshControls()}
+  if(overwritePose){cancelOverwrite();refreshControls()}
+  if(!key) return false;
+  const s=session;
+  try{
+    await request('command',{action,...params});
+    if(s!==session)return false;
+    revision++;
+    if(message)toast(message);
+    return true;
+  }catch(e){toast(e.message,true);return false}
+}
+$('loginForm').onsubmit=async e=>{
+  e.preventDefault();
+  if($('loginButton').disabled || key)return;
+  $('loginButton').disabled=true;$('loginMsg').textContent='';
+  try{
+    const username=$('username').value, password=$('password').value;
+    const bytes=new TextEncoder(), n=bytes.encode(password).length;
+    if(!username || bytes.encode(username).length>32)throw Error('帳號長度需為 1～32 個 UTF-8 位元組');
+    if(isRemote){
+      if(!n || n>128)throw Error('請輸入控制端 MQTT 密碼，最多 128 位元組。');
+      $('loginMsg').textContent='正在連接手臂…';
+    }else if(n<6 || n>64)throw Error('密碼長度需為 6～64 個 UTF-8 位元組');
+    const data=await request('login',{username,password});
+    if(!data.key)throw Error('登入失敗，請再試一次');
+    key=data.key;
+    $('login').hidden=true;$('console').hidden=$('stop').hidden=false;
+    $('password').value=''; page('control'); await poll(++session);
+  }catch(e){$('loginMsg').textContent=e.message}
+  finally{$('loginButton').disabled=false;if(isRemote)$('password').value=''}
+};
+document.querySelectorAll('[data-page]').forEach(el=>el.onclick=()=>page(el.dataset.page));
+$('toArm').onclick=()=>page('control');
+// 除停止外，每次只送一筆動作。等收到新回授後才開放下一筆操作。
+async function armCommand(action,params={},message=''){
+  if(action!=='stop'){
+    if(!connected(current?.arm))return false;
+    params={...params,epoch:current.arm.epoch};
+  }
+  const s=session;
+  ++pendingArm;
+  resetChoice();
+  refreshControls();
+  const ok=await cmd(action,params,message);
+  if(s!==session)return false;
+  --pendingArm;
+  waitForStatus=true;
+  if(!ok) ++revision;
+  return ok;
+}
+$('poseCheck').onchange=refreshControls;
+$('cal').onclick=()=>{
+  if($('cal').disabled || !$('poseCheck').checked || !current)return;
+  if(!current.arm.hasZero)return saveZero(false);
+  overwritePose=current.arm.positions.slice();
+  $('overwritePositions').textContent='確認時的刻度（ID 1～5）　'+overwritePose.join(' / ');
+  refreshControls();
+};
+$('cancelOverwrite').onclick=()=>{cancelOverwrite();refreshControls()};
+$('acceptOverwrite').onclick=()=>{
+  if(!overwritePose || !current)return;
+  refreshControls();
+  if(overwritePose && !$('acceptOverwrite').disabled)return saveZero(true);
+};
+async function saveZero(overwrite){
+  if(await armCommand('calibrate',{confirm:true,overwrite},'標定指令已送出，請查看零點儲存狀態。'))window.scrollTo(0,0);
+}
+$('stop').onclick=()=>armCommand('stop',{},'已送出停止指令，請確認手臂狀態。');
+$('leave').onclick=async()=>{const s=session;stopVideo();await cmd('logout');if(s===session)signedOut()};
+function show(name){return cmd('face',{name})}
+document.querySelectorAll('[data-face]').forEach(el=>el.onclick=()=>show(el.dataset.face));
+$('guideFace').onclick=()=>show('calibration');
+$('show').onclick=()=>show($('faces').value);
+$('neutral').onclick=()=>show('neutral');
+$('all').onclick=()=>show('all');
+$('words').oninput=()=>renderSpeech(current);
+$('say').onclick=()=>{
+  if(view!=='tests' || !current?.ai?.unlocked || $('say').disabled)return;
+  renderSpeech(current);
+  if($('say').disabled)return;
+  $('say').disabled=true;
+  return cmd('say',{text:$('words').value.trim()});
+};
+$('micTest').onclick=()=>cmd('mic_test');
+$('tone').onclick=()=>cmd('tone');$('quiet').onclick=()=>cmd('quiet');
+$('volume').oninput=()=>$('volumeNo').textContent=$('volume').value+'%';
+$('volume').onchange=()=>cmd('volume',{value:Number($('volume').value)});
+function stopVideo(){
+  preview=false; generation++;
+  frameAbort?.abort(); frameAbort=null; frameDue=frameFailures=0;
+  $('frame').hidden=true;$('frame').removeAttribute('src');
+  if(url) URL.revokeObjectURL(url);url='';
+  $('empty').hidden=false;$('empty').textContent='240 × 240';
+}
+// 預覽必須由目前頁面明確開啟。GPT 或單次快照持有相機時不會自動取圖。
+function leavePreview(){
+  const notify=wantsPreview || cameraAction==='open';
+  ++previewIntent;
+  wantsPreview=false;
+  cameraAction='';
+  stopVideo();
+  if(notify && key){
+    ++revision;
+    // 關頁時網路請求不一定送達。裝置在最後一張預覽後還會自行逾時。
+    request('command',{action:'camera',on:false}).catch(()=>{});
+  }
+}
+function renderCamera(){
+  if(!key || !securePage || view!=='tests' || !current || document.hidden || suspended)return;
+  const {camera:active,cameraOpening:opening,pid}=current;
+  const starting=cameraAction==='open' || (wantsPreview && opening);
+  const paused=wantsPreview && active && (current.ai?.driveBusy || current.speaking);
+  const state=cameraAction==='close'?'正在關閉預覽…':starting?'正在啟動相機…':
+    paused?'語音或上傳中，預覽暫停':previewFailed?'預覽中斷':
+    wantsPreview && active?(pid?'預覽中 · PID 0x'+pid.toString(16).toUpperCase():'預覽中'):
+    takingPhoto?'拍照中':current.cameraInUse?'相機使用中，無預覽':'未開啟';
+  badge('camState',state,!!active && wantsPreview && !cameraAction && !paused);
+  put($('openCam'),previewFailed?'重試預覽':'開啟預覽');
+  $('openCam').disabled=!!cameraAction || wantsPreview;
+  $('closeCam').disabled=!!cameraAction || !wantsPreview;
+  $('capture').disabled=!!cameraAction || takingPhoto;
+  if(!wantsPreview || !active || cameraAction || paused){
+    if(preview)stopVideo();
+    put($('empty'),starting || previewFailed || paused?state:'240 × 240');
+  }else if(!preview){
+    preview=true; ++generation;
+  }
+}
+async function pullFrame(version,budget){
+  if(!preview || frameAbort || document.hidden || view!=='tests' || cameraAction)return;
+  const abort=frameAbort=new AbortController();
+  const started=Date.now();
+  try{
+    const blob=await request('frame',undefined,abort,budget);
+    if(!preview || version!==generation)return;
+    if(blob.type!=='image/jpeg' || !blob.size)throw Error('無法取得畫面');
+    const last=url;url=URL.createObjectURL(blob);$('frame').src=url;if(last)URL.revokeObjectURL(last);
+    $('frame').hidden=false;$('empty').hidden=true;frameFailures=0;
+    frameDue=started+Number($('camRate').value)-30;
+  }catch(e){
+    if(version!==generation)return;
+    if(++frameFailures>=3){previewFailed=true;leavePreview();renderCamera();return}
+    frameDue=Date.now()+1000*frameFailures;
+    put($('camState'),'預覽稍後重試');
+  }finally{
+    if(frameAbort===abort)frameAbort=null;
+  }
+}
+async function switchCamera(on){
+  if(!key || !securePage || view!=='tests' || !current || document.hidden || cameraAction)return;
+  if($(on?'openCam':'closeCam').disabled)return;
+  const s=session, intent=++previewIntent;
+  wantsPreview=on;
+  previewFailed=false;
+  cameraAction=on?'open':'close';
+  if(!on)stopVideo();
+  renderCamera();
+  const ok=await cmd('camera',{on});
+  if(s!==session || intent!==previewIntent)return;
+  cameraAction='';
+  if(!ok)wantsPreview=false;
+  if(ok)current={...current,camera:false,cameraOpening:on};
+  renderCamera();
+}
+$('openCam').onclick=()=>switchCamera(true);
+$('closeCam').onclick=()=>switchCamera(false);
+$('camRate').onchange=()=>{frameDue=0};
+$('capture').onclick=async()=>{
+  if(!key || view!=='tests' || takingPhoto || suspended || document.hidden)return;
+  const s=session;
+  takingPhoto=true;
+  renderCamera();
+  put($('stillNote'),'正在拍照…');
+  try{
+    await request('command',{action:'capture'});
+    const limit=Date.now()+8500;
+    do{
+      await new Promise(resolve=>setTimeout(resolve,isRemote?450:200));
+      if(s!==session || suspended || view!=='tests')return;
+      const blob=await request('snapshot');
+      if(s!==session || suspended || view!=='tests')return;
+      if(blob.pending)continue;
+      if(blob.type!=='image/jpeg' || !blob.size)throw Error('照片格式錯誤');
+      const link=document.createElement('a');
+      link.href=URL.createObjectURL(blob);
+      link.download='rig-arm-'+Date.now()+'.jpg';
+      link.click();
+      setTimeout(()=>URL.revokeObjectURL(link.href),15000);
+      put($('stillNote'),'已拍照，請查看瀏覽器下載項目。');
+      return;
+    }while(Date.now()<limit);
+    throw Error('等候照片逾時');
+  }catch(e){if(s===session)put($('stillNote'),e.message)}
+  finally{
+    takingPhoto=false;
+    if(s!==session || suspended || view!=='tests')put($('stillNote'),'');
+    renderCamera();
+  }
+};
+window.addEventListener('pagehide',suspendPage);
+window.addEventListener('pageshow',resumePage);
+document.addEventListener('visibilitychange',()=>document.hidden?suspendPage():resumePage());
+</script>
+</body></html>
