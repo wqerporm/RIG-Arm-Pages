@@ -278,7 +278,7 @@ th{font-size:13px;color:var(--muted);font-weight:550}th:first-child,td:first-chi
 <section class="card full stack" id="aiCard" hidden aria-labelledby="aiTitle">
 <div class="row between"><h2 id="aiTitle">語音助理</h2><span id="aiBadge" class="pill warn">尚未設定</span></div>
 <p class="note alert">喚醒後，GPT 可依語意直接控制手臂，不會再次確認。請讓手臂周圍保持淨空。</p>
-<p class="note" id="aiBoot">OpenAI API Key 由控制台密碼加密保存。每次開機請登入一次解鎖 GPT。切換畫面或控制台逾時不會鎖定 GPT，手動登出會停止目前工作並鎖定金鑰。</p>
+<p class="note" id="aiBoot">正在讀取手臂的 GPT 設定…</p>
 <p id="aiPrivacy">解鎖金鑰後，未符合本機口令的錄音、問候與拍照等回覆文字、手動朗讀的文字，以及動作結果和馬達回授，會依需要送至 OpenAI 並使用 API 額度。GPT 需要看畫面時會拍一張 240 × 240 照片傳給 OpenAI，不會持續上傳影像。本機「拍照」口令的照片只存於手臂。未解鎖時以表情或提示音回應。</p>
 <label class="localOnly" for="apiKey">API Key<input id="apiKey" type="password" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-describedby="aiBoot aiPrivacy aiHint" placeholder="sk-…" disabled></label>
 <div class="row localOnly"><button id="aiTest" class="ghost" type="button" disabled>測試連線</button><button id="aiSave" type="button" disabled>儲存設定</button></div>
@@ -325,7 +325,6 @@ if(isRemote){
   $('password').autocomplete='off';
   $('loginNote').textContent='僅限控制端密碼。不要輸入手臂的本地密碼或裝置端密碼。本地控制台優先，請先關閉本地頁面。';
   $('controlHelp').textContent='遠端控制中斷約 12 秒會結束工作階段。本地登入可隨時接管。網路有延遲，操作前請確認手臂周圍安全。';
-  $('aiBoot').textContent='GPT 金鑰需從本地控制台解鎖。遠端登入不會傳送或解鎖金鑰。';
   $('aiHint').hidden=true;
   $('driveHint').hidden=true;
   $('camRate').value='1000';
@@ -829,7 +828,7 @@ function display(d){
 }
 function renderSpeech(d){
   const text=$('words').value.trim();
-  const reason=!d?.ai?.unlocked?(d?.ai?.saved?'API Key 尚未解鎖，請重新登入或更新金鑰。':'請先在「設定與狀態」儲存 OpenAI API Key。'):
+  const reason=!d?.ai?.unlocked?(d?.ai?.saved?'金鑰尚未解鎖，請查看「設定與狀態 → 語音助理」。':'請先在本地控制台儲存 OpenAI API Key。'):
     !text?'請輸入朗讀文字。':new TextEncoder().encode(text).length>180?'文字超過 180 個 UTF-8 位元組，請縮短。':'';
   $('say').disabled=!!reason || !d?.speaker || !!d.speaking || !!d.micTest || !!d.ai.testing;
   const hint=reason || d?.speechError || '';
@@ -909,8 +908,23 @@ function renderAi(ai){
   renderWake(ai);
   renderDrive();
   $('aiCard').hidden=false;
-  const aiState=!ai.saved?'尚未設定':ai.unlocked?'已儲存，已解鎖':'已儲存，尚未解鎖';
+  const aiState=!ai.saved?'尚未設定':!ai.unlocked?'已儲存，尚未解鎖':
+    ai.automatic?'已啟用開機自動解鎖':'已儲存，已解鎖';
   badge('aiBadge',aiState,!!(ai.saved && ai.unlocked));
+  let bootInfo;
+  if(typeof ai.automatic!=='boolean'){
+    bootInfo='此韌體未回報自動解鎖設定。請更新手臂韌體，或在每次開機後先登入本地控制台。';
+  }else if(!ai.saved){
+    bootInfo='請先在本地控制台儲存 OpenAI API Key。儲存後，手臂每次開機都會自動解鎖 GPT。';
+  }else if(!ai.unlocked){
+    bootInfo=isRemote?'舊版金鑰需用原帳密登入本地控制台一次，完成後即可開機自動解鎖。':
+      '無法解鎖原有金鑰。若曾更換帳密，請在此重新儲存 API Key。';
+  }else if(!ai.automatic){
+    bootInfo='本次已解鎖，但無法儲存開機設定。請檢查裝置儲存空間，再登入本地控制台重試。';
+  }else{
+    bootInfo='手臂開機會自動解鎖 GPT，登出後仍可使用。金鑰只可在本地控制台更換或清除。';
+  }
+  put($('aiBoot'),bootInfo);
   const busy=aiBusy || ai.testing;
   const blank=!$('apiKey').value.trim();
   $('apiKey').disabled=busy;
@@ -935,7 +949,7 @@ $('apiKey').oninput=()=>{
 };
 async function submitAi(save){
   const ai=current?.ai;
-  if(!key || !securePage || !ai || aiBusy || ai.testing || view!=='settings')return;
+  if(isRemote || !key || !securePage || !ai || aiBusy || ai.testing || view!=='settings')return;
   const apiKey=$('apiKey').value.trim();
   if(apiKey && !/^sk-[A-Za-z0-9_-]{13,509}$/.test(apiKey)){
     aiShowTest=false;
