@@ -238,10 +238,10 @@ th{font-size:13px;color:var(--muted);font-weight:550}th:first-child,td:first-chi
 <div class="row between"><h2>相機預覽</h2><span class="pill" id="camState">未開啟</span></div>
 <div id="preview"><span id="empty">240 × 240</span><img id="frame" alt="手臂相機畫面" hidden></div>
 <div id="camTools" class="row"><button id="openCam">開啟預覽</button><button id="closeCam" class="ghost" disabled>關閉預覽</button><button id="capture" class="ghost">拍照下載</button></div>
-<label class="row between">更新間隔<select id="camRate"><option value="500">0.5 秒</option><option value="1000">1 秒</option><option value="2000">2 秒</option><option value="5000">5 秒</option></select></label>
+<label class="row between"><span>更新間隔<small id="previewFps"></small></span><select id="camRate"><option value="500">0.5 秒</option><option value="1000">1 秒</option><option value="2000">2 秒</option><option value="5000">5 秒</option></select></label>
 <p id="stillNote" role="status"></p>
 <p>切換功能或將網頁放到背景時會結束預覽。拍照只取一張新影像，無須先開啟預覽。</p>
-<p class="remoteOnly">畫面只在預覽期間傳輸，更新頻率受網路影響。觀看時間越長，使用的免費流量越多。</p>
+<p class="remoteOnly">實際幀率受網路影響。要節省 MQTT 流量，可把更新間隔改成 1 秒或更長。</p>
 </section>
 <section class="card stack">
 <div class="row between"><h2>頭部觸摸</h2><span id="touchBadge" class="pill warn">等待取樣</span></div>
@@ -330,7 +330,12 @@ if(isRemote){
   $('controlHelp').textContent='遠端控制中斷約 12 秒會結束工作階段。本地登入可隨時接管。網路有延遲，操作前請確認手臂周圍安全。';
   $('aiHint').hidden=true;
   $('driveHint').hidden=true;
-  $('camRate').value='1000';
+  $('camRate').prepend(new Option('0.2 秒','200'));
+  $('camRate').value='200';
+}else{
+  const rate=$('camRate');
+  rate.prepend(new Option('0.1 秒','100'),new Option('0.2 秒','200'));
+  rate.value='100';
 }
 if(!securePage){
   $('loginButton').disabled=$('password').disabled=$('username').disabled=true;
@@ -474,7 +479,7 @@ const driveDuty = raw => Number.isInteger(raw) && raw>=0 ? fmt((raw & 0x03ff)/10
 const label = {wifi_countdown:'Wi-Fi 配網倒數',neutral:'待機',happy:'開心',sad:'難過',angry:'生氣',surprised:'驚訝',thinking:'思考',winking:'眨眼',cool:'耍帥',laughing:'大笑',loving:'喜愛',crying:'哭泣',confused:'疑惑',embarrassed:'害羞',sleepy:'想睡',confident:'自信',delicious:'好吃',kiss:'親吻',relaxed:'放鬆',shocked:'震驚',silly:'調皮',icon_speaker_zzz:'睡眠',listen:'聆聽',nvs_reset:'重設提示',calibration:'標定示範',scanning:'搜尋',launch:'開機',remote_mode:'遙控'};
 let key='', current=null, view='control', session=0, timer, notice, preview=false, url='', generation=0;
 let cameraAction='', previewFailed=false, wantsPreview=false, previewIntent=0, takingPhoto=false;
-let frameAbort=null, frameDue=0, frameFailures=0;
+let frameAbort=null, frameDue=0, frameFailures=0, framePending=0, frameTimer;
 function toast(msg,bad=false) {
   clearTimeout(notice); $('toast').className=bad?'err':'';
   $('toast').textContent=msg; $('toast').hidden=false;
@@ -483,11 +488,11 @@ function toast(msg,bad=false) {
 function badge(id,text,good) {
   put($(id),text); $(id).classList.toggle('warn',!good);
 }
-async function request(path,body,abort=new AbortController(),frameBudget=900) {
+async function request(path,body,abort=new AbortController()) {
   if(!securePage)throw Error('請透過 HTTPS 登入控制台');
   if(isRemote)return mqttLink.request(path,body,abort);
   const s=session;
-  const limit=setTimeout(()=>abort.abort(),path==='login'?12000:path==='command'?4000:path==='frame'?frameBudget:2700);
+  const limit=setTimeout(()=>abort.abort(),path==='login'?12000:path==='command'?4000:path==='frame'?1600:2700);
   try {
     const r=await fetch('/api/'+path,{method:body?'POST':'GET',cache:'no-store',redirect:'error',mode:'same-origin',
       headers:{'Content-Type':'application/json','X-Rig-Key':key,'X-Rig-App':'arm'},
@@ -496,6 +501,7 @@ async function request(path,body,abort=new AbortController(),frameBudget=900) {
       if(s===session && !abort.signal.aborted) signedOut('連線已結束，請重新登入。');
       throw Error('請重新登入');
     }
+    if(path==='frame' && r.status===204)return null;
     if(r.ok && (path==='frame' || path==='photo' || (path==='snapshot' && r.headers.get('Content-Type')?.startsWith('image/jpeg')))) return await r.blob();
     const data=await r.json();
     if(!r.ok || data.error) throw Error(data.error||'裝置未回應');
@@ -823,7 +829,9 @@ function displayTests(t,a){
 function display(d){
   $('console').inert=false;
   waitForStatus=false;
-  if(!d.camera && !d.cameraOpening && !cameraAction && wantsPreview){wantsPreview=false;stopVideo()}
+  if(!d.camera && !d.cameraOpening && !cameraAction && wantsPreview){
+    previewFailed=true; wantsPreview=false; stopVideo();
+  }
   if(current && (current.arm.epoch!==d.arm.epoch || current.arm.calibrating!==d.arm.calibrating ||
      current.arm.hasZero!==d.arm.hasZero))resetChoice();
   current=d;
@@ -1225,12 +1233,7 @@ async function poll(s,epoch=pollEpoch,retries=0){
   const abort=statusAbort=new AbortController();
   try{
     const data=await request('status',undefined,abort);
-    if(active()&&rev===revision){
-      display(data);
-      // 狀態與預覽依序取回，控制指令仍可立即送出。
-      const now=Date.now(), budget=isRemote?3200:950-(now-started);
-      if(preview && !pendingArm && now>=frameDue && budget>=500)await pullFrame(generation,budget);
-    }
+    if(active()&&rev===revision)display(data);
   }catch(e){
     if(!active())return; // 401 已撤銷工作階段，切到背景也不再重試。
     if(retries>=3){signedOut(e.message);return}
@@ -1245,12 +1248,11 @@ async function poll(s,epoch=pollEpoch,retries=0){
   }
   finally{if(statusAbort===abort)statusAbort=null}
   if(!active())return;
-  const period=isRemote?(preview?Math.min(1600,Number($('camRate').value)):current?.arm?.busy?550:1500):
+  // 狀態查詢持續更新 MQTT 時鐘，不需要每張影像都先往返一次狀態。
+  const starting=wantsPreview && current?.cameraOpening;
+  const period=starting?300:isRemote?(preview?1000:current?.arm?.busy?550:1500):
     view==='control'?150:view==='tests'&&!preview?300:500;
-  const end=Date.now();
-  let delay=period-(end-started);
-  if(preview && frameDue>end)delay=Math.min(delay,frameDue-end);
-  timer=setTimeout(()=>poll(s,epoch),Math.max(30,delay));
+  timer=setTimeout(()=>poll(s,epoch),Math.max(30,period-(Date.now()-started)));
 }
 async function cmd(action,params={},message=''){
   if(actionChoice){cancelAction();refreshControls()}
@@ -1341,9 +1343,32 @@ $('micTest').onclick=()=>cmd('mic_test');
 $('tone').onclick=()=>cmd('tone');$('quiet').onclick=()=>cmd('quiet');
 $('volume').oninput=()=>$('volumeNo').textContent=$('volume').value+'%';
 $('volume').onchange=()=>cmd('volume',{value:Number($('volume').value)});
+let fpsStart=null, fpsCount=0, fpsExpiry;
+function resetFps(){
+  clearTimeout(fpsExpiry);
+  fpsStart=null; fpsCount=0;
+  put($('previewFps'),'');
+}
+// 只計算瀏覽器實際載入的 JPEG，不把 204 或單純的取圖請求算成影格。
+$('frame').addEventListener('load',()=>{
+  if(!preview || !url || $('frame').src!==url)return;
+  // 如果只有 204 或網路停頓，不把舊的幀率當成目前速度。
+  clearTimeout(fpsExpiry);
+  fpsExpiry=setTimeout(resetFps,Math.max(1500,Number($('camRate').value)*2));
+  const now=performance.now();
+  if(fpsStart===null){fpsStart=now;return}
+  fpsCount++;
+  const elapsed=now-fpsStart;
+  if(elapsed>=1000){
+    put($('previewFps'),' · '+(1000*fpsCount/elapsed).toFixed(1)+' FPS');
+    fpsStart=now; fpsCount=0;
+  }
+});
 function stopVideo(){
   preview=false; generation++;
-  frameAbort?.abort(); frameAbort=null; frameDue=frameFailures=0;
+  clearTimeout(frameTimer);
+  resetFps();
+  frameAbort?.abort(); frameAbort=null; frameDue=frameFailures=framePending=0;
   $('frame').hidden=true;$('frame').removeAttribute('src');
   if(url) URL.revokeObjectURL(url);url='';
   $('empty').hidden=false;$('empty').textContent='240 × 240';
@@ -1368,9 +1393,10 @@ function renderCamera(){
   const paused=wantsPreview && active && (current.ai?.driveBusy || current.speaking);
   const state=cameraAction==='close'?'正在關閉預覽…':starting?'正在啟動相機…':
     paused?'語音或上傳中，預覽暫停':previewFailed?'預覽中斷':
+    frameFailures>=2?'影像傳輸中斷，正在重試…':
     wantsPreview && active?(pid?'預覽中 · PID 0x'+pid.toString(16).toUpperCase():'預覽中'):
     takingPhoto?'拍照中':current.cameraInUse?'相機使用中，無預覽':'未開啟';
-  badge('camState',state,!!active && wantsPreview && !cameraAction && !paused);
+  badge('camState',state,!!active && wantsPreview && !cameraAction && !paused && frameFailures<2);
   put($('openCam'),previewFailed?'重試預覽':'開啟預覽');
   $('openCam').disabled=!!cameraAction || wantsPreview;
   $('closeCam').disabled=!!cameraAction || !wantsPreview;
@@ -1380,24 +1406,46 @@ function renderCamera(){
     put($('empty'),starting || previewFailed || paused?state:'240 × 240');
   }else if(!preview){
     preview=true; ++generation;
+    queueFrame(generation);
   }
 }
-async function pullFrame(version,budget){
+// 每次收到上一張才排下一張，Wi-Fi 慢時直接跳到最新畫面，不補送積欠的請求。
+function queueFrame(version,delay=0){
+  clearTimeout(frameTimer);
+  frameTimer=setTimeout(async()=>{
+    if(version!==generation || !preview || !key || suspended || document.hidden || view!=='tests')return;
+    if(!pendingArm && !takingPhoto)await pullFrame(version);
+    if(version===generation && preview){
+      queueFrame(version,Math.max(pendingArm || takingPhoto ? 80 : 12,frameDue-performance.now()));
+    }
+  },delay);
+}
+async function pullFrame(version){
   if(!preview || frameAbort || document.hidden || view!=='tests' || cameraAction)return;
   const abort=frameAbort=new AbortController();
-  const started=Date.now();
+  const started=performance.now();
   try{
-    const blob=await request('frame',undefined,abort,budget);
+    const blob=await request('frame',undefined,abort);
     if(!preview || version!==generation)return;
+    // HTTP 204 與 MQTT pending 都表示此刻沒有新圖。保留最後一張，等待下一輪。
+    if(blob===null || blob?.pending===true){
+      // 初次空回應短暫等待，若連續沒有畫面就降低查詢頻率。
+      framePending=Math.min(4,framePending+1);
+      frameDue=performance.now()+Math.min(300,(isRemote?80:40)*2**(framePending-1));
+      return;
+    }
     if(blob.type!=='image/jpeg' || !blob.size)throw Error('無法取得畫面');
     const last=url;url=URL.createObjectURL(blob);$('frame').src=url;if(last)URL.revokeObjectURL(last);
-    $('frame').hidden=false;$('empty').hidden=true;frameFailures=0;
-    frameDue=started+Number($('camRate').value)-30;
+    $('frame').hidden=false;$('empty').hidden=true;
+    framePending=0;
+    if(frameFailures){frameFailures=0;renderCamera()}
+    frameDue=started+Number($('camRate').value);
   }catch(e){
     if(version!==generation)return;
-    if(++frameFailures>=3){previewFailed=true;leavePreview();renderCamera();return}
-    frameDue=Date.now()+1000*frameFailures;
-    put($('camState'),'預覽稍後重試');
+    if(++frameFailures>=4){previewFailed=true;leavePreview();renderCamera();return}
+    // 只重試取圖，連續失敗才提示。避免暫時掉一張就停頓一、兩秒。
+    frameDue=performance.now()+200*2**(frameFailures-1);
+    renderCamera();
   }finally{
     if(frameAbort===abort)frameAbort=null;
   }
@@ -1416,11 +1464,20 @@ async function switchCamera(on){
   cameraAction='';
   if(!ok)wantsPreview=false;
   if(ok)current={...current,camera:false,cameraOpening:on};
+  // 遠端待機時兩次查詢相隔 1.5 秒，啟動相機後提早檢查一次，不並行送兩筆狀態。
+  if(ok && on && isRemote && !statusAbort && !suspended){
+    clearTimeout(timer);
+    timer=setTimeout(()=>poll(s),350);
+  }
   renderCamera();
 }
 $('openCam').onclick=()=>switchCamera(true);
 $('closeCam').onclick=()=>switchCamera(false);
-$('camRate').onchange=()=>{frameDue=0};
+$('camRate').onchange=()=>{
+  frameDue=0;
+  resetFps();
+  if(preview && !frameAbort)queueFrame(generation);
+};
 $('capture').onclick=async()=>{
   if(!key || view!=='tests' || takingPhoto || suspended || document.hidden)return;
   const s=session;
